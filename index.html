@@ -8,12 +8,13 @@
   <title>OctopusX — Explore AI models in one place</title>
   <link rel="icon" href="assets/brand-icon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="stylesheet" href="styles.css?v=54">
   <script src="rays.js?v=3" defer></script>
-  <script src="home.js?v=11" defer></script>
-  <script src="specular.js?v=3" defer></script>
-  <script src="splash-cursor.js?v=1" defer></script>
-  <script src="motion.js?v=2" defer></script>
+  <script src="home.js?v=12" defer></script>
+  <script src="hero-providers.js?v=13" defer></script>
+  <script src="specular.js?v=4" defer></script>
+  <script src="splash-cursor.js?v=2" defer></script>
+  <script src="motion.js?v=3" defer></script>
   <script src="scrambled-text.js?v=2" defer></script>
 </head>
 <body id="top">
@@ -100,29 +101,14 @@
             <a class="button button-subtle" href="https://octopusx.ai/external/playground"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Playground</a>
           </div>
         </div>
-        <div class="hero-stage" id="hero-stage">
-          <iframe class="hero-background" src="octopus-background.html?v=20" title="Interactive particle octopus background" tabindex="-1"></iframe>
-        </div>
+        <div class="hero-stage" id="hero-stage" aria-hidden="true"></div>
       </div>
-
-      <div class="wrap provider-strip">
-        <p class="small-label">Model providers</p>
-        <div class="provider-marquee">
-        <div class="provider-track">
-        <ul class="provider-list">
-          <li><a data-provider="gemini" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/google"><img src="assets/gemini-color.svg" width="23" height="23" alt="">Google</a></li>
-          <li><a data-provider="openai" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/openai"><img class="openai-icon" src="assets/openai.svg" width="22" height="22" alt="">OpenAI</a></li>
-          <li><a data-provider="qwen" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/alibaba"><img src="assets/qwen-color.svg" width="22" height="22" alt="">Alibaba</a></li>
-          <li><a data-provider="bytedance" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/bytedance"><img src="assets/bytedance-color.svg" width="22" height="22" alt="">ByteDance</a></li>
-          <li><a data-provider="claude" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/anthropic"><img src="assets/claude-color.svg" width="22" height="22" alt="">Anthropic</a></li>
-          <li><a data-provider="moonshot" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/moonshot-ai"><img class="provider-icon-invert" src="assets/moonshot.svg" width="22" height="22" alt="">Moonshot AI</a></li>
-          <li><a data-provider="deepseek" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/deepseek"><img src="assets/deepseek-color.svg" width="23" height="23" alt="">DeepSeek</a></li>
-          <li><a data-provider="zai" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/z.ai"><img class="provider-icon-invert" src="assets/zai.svg" width="22" height="22" alt="">Z.ai</a></li>
-          <li><a data-provider="minimax" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/minimax"><img src="assets/minimax-color.svg" width="22" height="22" alt="">MiniMax</a></li>
-          <li><a data-provider="kling" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/kling-ai"><img src="assets/kling-color.svg" width="22" height="22" alt="">Kling AI</a></li>
-        </ul>
-        </div>
-        </div>
+      <div class="hero-scene"><iframe class="hero-background" src="octopus-background.html?v=32" title="Interactive particle octopus background" tabindex="-1"></iframe></div>
+      <div class="hero-provider-overlay" role="group" aria-label="Model providers" hidden></div>
+      <div class="hero-model-graph" id="hero-model-graph" role="group" aria-label="Models for the selected provider" hidden>
+        <svg class="hero-model-lines" aria-hidden="true"></svg>
+        <div class="hero-model-nodes"></div>
+        <button class="hero-model-graph-close" type="button" aria-label="Close provider view"><span aria-hidden="true">←</span> Back</button>
       </div>
     </section>
 
@@ -206,6 +192,26 @@
       </div>
       <div class="article-grid" id="article-grid" aria-live="polite"><p class="data-state">Loading articles…</p></div>
     </section>
+
+    <div class="wrap provider-strip">
+      <p class="small-label">Model providers</p>
+      <div class="provider-marquee">
+        <div class="provider-track">
+          <ul class="provider-list">
+            <li><a data-provider="gemini" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/google"><img src="assets/gemini-color.svg" width="23" height="23" alt="">Google</a></li>
+            <li><a data-provider="openai" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/openai"><img class="openai-icon" src="assets/openai.svg" width="22" height="22" alt="">OpenAI</a></li>
+            <li><a data-provider="qwen" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/alibaba"><img src="assets/qwen-color.svg" width="22" height="22" alt="">Alibaba</a></li>
+            <li><a data-provider="bytedance" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/bytedance"><img src="assets/bytedance-color.svg" width="22" height="22" alt="">ByteDance</a></li>
+            <li><a data-provider="claude" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/anthropic"><img src="assets/claude-color.svg" width="22" height="22" alt="">Anthropic</a></li>
+            <li><a data-provider="moonshot" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/moonshot-ai"><img src="assets/moonshot.svg" width="22" height="22" alt="">Moonshot AI</a></li>
+            <li><a data-provider="deepseek" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/deepseek"><img src="assets/deepseek-color.svg" width="23" height="23" alt="">DeepSeek</a></li>
+            <li><a data-provider="zai" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/z.ai"><img src="assets/zai.svg" width="22" height="22" alt="">Z.ai</a></li>
+            <li><a data-provider="minimax" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/minimax"><img src="assets/minimax-color.svg" width="22" height="22" alt="">MiniMax</a></li>
+            <li><a data-provider="kling" href="https://octopusx.ai/external/modelPlaza/provider/providerIndex/kling-ai"><img src="assets/kling-color.svg" width="22" height="22" alt="">Kling AI</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -223,6 +229,10 @@
     </div>
     <div class="wrap footer-base"><p>© 2026 Xixi Future Technology Limited. All rights reserved.</p></div>
   </footer>
+  <section class="hero-provider-card" id="hero-model-card" role="dialog" aria-label="Model information" hidden>
+    <button class="hero-provider-close" type="button" aria-label="Close model information"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div class="hero-provider-content" aria-live="polite"></div>
+  </section>
   <div class="floating-links">
     <a href="https://octopusx.ai/external/contact" aria-label="Support & Business Inquiries" title="Support & Business Inquiries">?</a>
     <a href="https://discord.com/invite/ZeguQGzw7h" aria-label="Discord" title="Discord">D</a>

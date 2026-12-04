@@ -95,7 +95,7 @@
     if (!width || !height) return;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, canvas.width / ratio, canvas.height / ratio);
-    const lightTheme = document.documentElement.dataset.theme === "light" && !button.closest(".hero");
+    const lightTheme = document.documentElement.dataset.theme === "light";
     const color = lightTheme ? "35, 93, 128" : "236, 247, 255";
     const halfX = width / 2;
     const halfY = height / 2;

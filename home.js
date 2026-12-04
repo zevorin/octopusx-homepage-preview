@@ -319,6 +319,67 @@
     return details;
   }
 
+  function createModelCard(model, options = {}) {
+    const href = options.href || modelUrl(model);
+    const card = element("article", "model-card");
+    const main = link("", href, "model-main");
+    const top = element("span", "model-card-top");
+    const iconBox = element("span", "model-icon");
+    const icons = { openai: "openai.svg", anthropic: "claude-color.svg", deepseek: "deepseek-color.svg", google: "gemini-color.svg", alibaba: "qwen-color.svg", bytedance: "bytedance-color.svg" };
+    const iconFile = icons[String(model.vendor || "").toLowerCase()];
+    if (iconFile) {
+      const img = element("img", model.vendor?.toLowerCase() === "openai" ? "openai-icon" : "");
+      img.src = `assets/${iconFile}`;
+      img.alt = "";
+      img.width = 21;
+      img.height = 21;
+      iconBox.append(img);
+    } else if (options.icon) {
+      const mark = options.icon.cloneNode(true);
+      mark.removeAttribute("class");
+      mark.setAttribute("aria-hidden", "true");
+      iconBox.append(mark);
+    } else iconBox.textContent = String(model.vendor || "?").slice(0, 1);
+    const vendor = element("span", "", options.vendorLabel || model.vendor || "");
+    if (options.labelId) vendor.id = options.labelId;
+    top.append(iconBox, vendor);
+    const ratio = discountRatio(model);
+    if (Number.isFinite(ratio) && ratio > 0 && ratio < 1) top.append(element("span", "discount", `${Math.round((1 - ratio) * 100)}% off`));
+    main.append(top, element("h3", "", model.display_name || model.name || ""), element("p", "", model.summary || model.description || ""));
+    card.append(main);
+    const caps = Array.isArray(model.capabilities) ? model.capabilities : [];
+    if (caps.length) {
+      const tags = element("div", "model-tags");
+      caps.slice(0, 2).forEach(cap => tags.append(element("span", "", cap)));
+      if (caps.length > 2) tags.append(element("span", "", `+${caps.length - 2}`));
+      card.append(tags);
+    }
+    if (options.example) {
+      card.append(element("p", "model-example-note", "Example model · availability may vary"));
+      card.append(link(options.exampleSource ? "Learn about this model" : "Explore models", href, "text-link"));
+      return card;
+    }
+    const pricing = element("div", "model-price");
+    const unit = model.price_unit === "1M tokens" ? "/ MTok" : model.price_unit || "";
+    const hasPrices = model.input_price_value != null || model.output_price_value != null;
+    if (hasPrices && model.price_unit === "1M tokens") {
+      for (const [label, amount] of [["Input", model.input_price_value], ["Output", model.output_price_value]]) {
+        if (amount == null || !Number.isFinite(Number(amount))) continue;
+        const part = element("span", "price-part");
+        part.append(element("span", "price-label", label));
+        if (ratio > 0 && ratio < 1) part.append(element("del", "", priceValue(amount, 1)), element("strong", "", priceValue(amount, ratio)));
+        else part.append(element("strong", "", priceValue(amount, 1)));
+        pricing.append(part);
+      }
+      pricing.append(element("span", "price-unit", unit));
+    } else {
+      pricing.append(link("View pricing", `${href}?from=%2F&section=pricing`, "text-link"));
+    }
+    card.append(pricing, pricingDetails(model, href));
+    return card;
+  }
+  window.createOctopusModelCard = createModelCard;
+
   const featured = document.querySelector("#featured-models");
   async function loadModels() {
     featured.replaceChildren(element("p", "data-state", "Loading featured models…"));
@@ -331,53 +392,7 @@
         featured.replaceChildren(element("p", "data-state", "No featured models are currently available. Explore all models by category."));
         return;
       }
-      const cards = models.map(model => {
-        const href = modelUrl(model);
-        const card = element("article", "model-card");
-        const main = link("", href, "model-main");
-        const top = element("span", "model-card-top");
-        const iconBox = element("span", "model-icon");
-        const icons = { openai: "openai.svg", anthropic: "claude-color.svg", deepseek: "deepseek-color.svg", google: "gemini-color.svg", alibaba: "qwen-color.svg", bytedance: "bytedance-color.svg" };
-        const iconFile = icons[String(model.vendor || "").toLowerCase()];
-        if (iconFile) {
-          const img = element("img", model.vendor?.toLowerCase() === "openai" ? "openai-icon" : "");
-          img.src = `assets/${iconFile}`;
-          img.alt = "";
-          img.width = 21;
-          img.height = 21;
-          iconBox.append(img);
-        } else iconBox.textContent = String(model.vendor || "?").slice(0, 1);
-        top.append(iconBox, element("span", "", model.vendor || ""));
-        const ratio = discountRatio(model);
-        if (Number.isFinite(ratio) && ratio > 0 && ratio < 1) top.append(element("span", "discount", `${Math.round((1 - ratio) * 100)}% off`));
-        main.append(top, element("h3", "", model.display_name || model.name || ""), element("p", "", model.summary || model.description || ""));
-        card.append(main);
-        const caps = Array.isArray(model.capabilities) ? model.capabilities : [];
-        if (caps.length) {
-          const tags = element("div", "model-tags");
-          caps.slice(0, 2).forEach(cap => tags.append(element("span", "", cap)));
-          if (caps.length > 2) tags.append(element("span", "", `+${caps.length - 2}`));
-          card.append(tags);
-        }
-        const pricing = element("div", "model-price");
-        const unit = model.price_unit === "1M tokens" ? "/ MTok" : model.price_unit || "";
-        const hasPrices = model.input_price_value != null || model.output_price_value != null;
-        if (hasPrices && model.price_unit === "1M tokens") {
-          for (const [label, amount] of [["Input", model.input_price_value], ["Output", model.output_price_value]]) {
-            if (amount == null || !Number.isFinite(Number(amount))) continue;
-            const part = element("span", "price-part");
-            part.append(element("span", "price-label", label));
-            if (ratio > 0 && ratio < 1) part.append(element("del", "", priceValue(amount, 1)), element("strong", "", priceValue(amount, ratio)));
-            else part.append(element("strong", "", priceValue(amount, 1)));
-            pricing.append(part);
-          }
-          pricing.append(element("span", "price-unit", unit));
-        } else {
-          pricing.append(link("View pricing", `${href}?from=%2F&section=pricing`, "text-link"));
-        }
-        card.append(pricing, pricingDetails(model, href));
-        return card;
-      });
+      const cards = models.map(model => createModelCard(model));
       featured.replaceChildren(...cards);
     } catch {
       errorState(featured, "Featured models could not be loaded.", loadModels, modelDirectory);

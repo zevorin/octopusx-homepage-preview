@@ -252,16 +252,19 @@ const hsv = (h, s, v) => {
 };
 
 
-  const canvas = document.createElement('canvas');
-  canvas.className = 'splash-cursor';
-  canvas.setAttribute('aria-hidden', 'true');
-  document.body.append(canvas);
   const settingsRef = { current: {
     palette: [parseColor('#17219a')], rainbow: false, colorSpeed: .65,
     intensity: .5, size: .3, force: .25, swirl: 2, trail: 1.55,
     momentum: 1, shading: .5, glow: 0, quality: 'low', clickSplash: true,
-    contained: false, light: false
+    contained: true, light: false
   }};
+  const banner = document.querySelector('.hero');
+  if (settingsRef.current.contained && !banner) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'splash-cursor';
+  canvas.classList.toggle('is-contained', settingsRef.current.contained);
+  canvas.setAttribute('aria-hidden', 'true');
+  (settingsRef.current.contained ? banner : document.body).append(canvas);
   function initialize() {
     const gl = canvas.getContext('webgl2', {
       alpha: true,

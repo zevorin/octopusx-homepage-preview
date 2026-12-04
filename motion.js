@@ -27,7 +27,7 @@
     observer.observe(element);
   };
 
-  const elements = document.querySelectorAll('.content-section .section-heading, .category-grid > a, .featured-heading, .split-panel, .start-grid > *, .start-docs, .why-grid > *, .faq > h2, .faq-list, .footer-inner > *, .footer-base');
+  const elements = document.querySelectorAll('.content-section:not(#models) .section-heading, .category-grid > a, .featured-heading, .split-panel, .start-grid > *, .start-docs, .why-grid > *, .faq > h2, .faq-list, .footer-inner > *, .footer-base');
   elements.forEach(element => observe(element, Array.prototype.indexOf.call(element.parentElement.children, element)));
 
   // Cards can arrive after the page has already rendered.

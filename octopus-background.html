@@ -10,20 +10,42 @@
     :root { color-scheme: dark; background: #03080a; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     main { position: fixed; inset: 0; touch-action: none; background: #03080a; }
-    main.is-still { background: #03080a var(--still) center / cover no-repeat; }
+    main.is-still { background: #03080a; }
+    main.is-still::before {
+      content: ''; position: absolute; left: var(--poster-left, 0); top: var(--poster-top, 0);
+      width: var(--poster-width, 100%); height: var(--poster-height, 100%); pointer-events: none;
+      background: #03080a var(--still) center / cover no-repeat;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 86%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 6%, #000 86%, transparent);
+      transform-origin: var(--poster-center-x, 50%) var(--poster-center-y, 50%);
+      transform: translate3d(var(--poster-pan-x, 0px), var(--poster-pan-y, 0px), 0) scale(var(--poster-zoom, 1));
+    }
     canvas { display: block; width: 100%; height: 100%; visibility: hidden; }
     canvas[data-renderer="webgl2"] { visibility: visible; }
-    .provider-marks { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-    canvas[data-renderer="still"] + .provider-marks { display: block; }
-    .provider-mark {
-      position: absolute; opacity: 0; width: 0; height: auto;
-      color: #c9d5fa; fill: currentColor; fill-rule: evenodd;
-      transform: translate(-50%, -50%); filter: blur(.35px) drop-shadow(0 0 4px #93a9ff66);
+    .provider-marks { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+    .provider-button {
+      position: absolute; left: var(--x); top: var(--y); z-index: 1;
+      display: grid; place-items: center; width: 42px; height: 42px;
+      padding: 8px; border: 1px solid transparent; border-radius: 50%;
+      color: #c9d9ff; background: transparent; cursor: pointer; pointer-events: auto;
+      transform: translate(-50%, -50%); transition: transform .22s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease;
     }
+    .provider-button:hover, .provider-button:focus-visible, .provider-button[aria-expanded="true"] {
+      z-index: 2; border-color: #a2c4ff80; background: #243a68b8;
+      box-shadow: 0 0 24px #7498ff80, inset 0 0 14px #93afff30;
+      transform: translate(-50%, -50%) scale(1.23); outline: none;
+    }
+    .provider-mark { display: none; }
+    .provider-button .provider-mark { display: block; width: 100%; height: 100%; fill: currentColor; fill-rule: evenodd; filter: drop-shadow(0 0 5px #9cb5ffcc); }
+    .provider-mobile-layout .provider-button { width: 34px; height: 34px; padding: 7px; }
+    @media (max-height: 170px) {
+      .provider-mobile-layout .provider-button { width: 28px; height: 28px; padding: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .provider-button { transition: none; } }
   </style>
 </head>
 <body>
-  <main aria-label="粒子章鱼和周围的虚焦光点一起缓慢旋转。外围的光点偶尔显出几个 AI 厂商标志。用鼠标或手指划过，可以搅动光点。">
+  <main aria-label="Interactive particle octopus and model providers">
     <canvas data-octopus-background aria-hidden="true"></canvas>
     <div class="provider-marks" aria-hidden="true">
       <!-- Monochrome outlines from the icon collection used by OctopusX.
@@ -105,7 +127,37 @@ SOFTWARE.
   (() => {
     'use strict';
 
+    function updateProviderLayout() {
+      let parentWidth = innerWidth;
+      try { parentWidth = window.parent.innerWidth; } catch {}
+      document.documentElement.classList.toggle('provider-mobile-layout', parentWidth <= 740);
+    }
+    updateProviderLayout();
+    window.addEventListener('resize', updateProviderLayout, { passive: true });
     const marks = [...document.querySelectorAll('.provider-mark')];
+    const providerButtons = marks.map(mark => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'provider-button';
+      button.dataset.provider = mark.dataset.provider;
+      button.setAttribute('aria-label', `View ${mark.querySelector('title').textContent} models`);
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.setAttribute('aria-expanded', 'false');
+      button.title = mark.querySelector('title').textContent;
+      button.style.setProperty('--x', '50%');
+      button.style.setProperty('--y', '55%');
+      mark.setAttribute('aria-hidden', 'true');
+      mark.before(button);
+      button.append(mark);
+      return button;
+    });
+    const parentOrigin = location.origin === 'null' ? '*' : location.origin;
+    function tellParent(type, provider) {
+      if (window.parent !== window) window.parent.postMessage({ type, provider }, parentOrigin);
+    }
+    document.addEventListener('pointerdown', event => {
+      if (!event.target.closest('.provider-button')) tellParent('octopus-provider-close');
+    });
     const tileSize=128, tileGrid=[4,Math.ceil(marks.length/4)];
     const pivot=new Float32Array([-.075,.12,-.115]);
     const canvas = document.querySelector('canvas');
@@ -277,6 +329,27 @@ SOFTWARE.
       };
     }
 
+    // Render into the full hero while keeping the unfocused composition inside its original stage.
+    function stageViewport(w,h) {
+      try {
+        const frame=window.frameElement, stage=frame?.ownerDocument.getElementById('hero-stage');
+        if(frame && stage) {
+          const f=frame.getBoundingClientRect(), s=stage.getBoundingClientRect();
+          if(s.width>0 && s.height>0) return {x:s.left-f.left,y:s.top-f.top,w:s.width,h:s.height};
+        }
+      } catch {}
+      return {x:0,y:0,w,h};
+    }
+    function stageFraming(w,h,refW,refH) {
+      const viewport=stageViewport(w,h);
+      const base=framing(viewport.w,viewport.h,refW ?? viewport.w,refH ?? viewport.h);
+      const cx=viewport.x+(1+base.center[0])*.5*viewport.w;
+      const cy=viewport.y+(1-base.center[1])*.5*viewport.h;
+      return {...base,w,h,viewport,metric:[w/h,1],
+        lens:[base.lens[0]*viewport.w/w,base.lens[1]*viewport.h/h],
+        center:[2*cx/w-1,1-2*cy/h]};
+    }
+
     // Preview a real shoal's trajectory when choosing hosts. The live sprite itself is its host particle.
     function projectDust(data,first,time,orbit,view) {
       const i=first*4;
@@ -286,12 +359,175 @@ SOFTWARE.
       const wy=pivot[1]+orbit[1]*a+orbit[4]*b+orbit[7]*c;
       const wz=pivot[2]+orbit[2]*a+orbit[5]*b+orbit[8]*c;
       const [yaw,pitch]=view.pose, cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch);
-      const zz=-sy*wx+cy*wz, depth=sx*wy+cx*zz, perspective=9/(9-depth);
+      const zz=-sy*wx+cy*wz, depth=sx*wy+cx*zz, distance=view.cameraDistance ?? 9, perspective=distance/Math.max(.5,distance-depth);
       const u=(cy*wx+sy*wz)*perspective, v=(cx*wy-sx*zz)*perspective;
       const px=(1+view.center[0]+u*view.lens[0])*.5*view.w;
       const py=(1-view.center[1]-v*view.lens[1])*.5*view.h;
       return {u,v,px,py,perspective,edge:Math.min(px,py,view.w-px,view.h-py),
         radius:Math.hypot((u+.10)/1.38,(v-.37)/1.41)};
+    }
+
+    // Project fixed points on the arms' plane with the sculpture's orbit and camera.
+    const ringPositions = new Float32Array(providerButtons.length * 3);
+    const visibleRingPositions = new Float32Array(providerButtons.length * 3);
+    const ringPoint = new Float32Array(3);
+    const ringCenter = new Float32Array(3);
+    const ringSamples = new Float32Array(321 * 3);
+    const ringDistances = new Float32Array(321);
+    const markContainer = document.querySelector('.provider-marks');
+    let ringFit = null;
+    const sceneCamera = { focus: -1, zoom: 1, x: 0, y: 0, fromZoom: 1, fromX: 0, fromY: 0, elapsed: 1 };
+    function restartCameraTransition() {
+      sceneCamera.fromZoom=sceneCamera.zoom;
+      sceneCamera.fromX=sceneCamera.x;
+      sceneCamera.fromY=sceneCamera.y;
+      sceneCamera.elapsed=0;
+    }
+    function focusProvider(provider) {
+      const index=providerButtons.findIndex(button=>button.dataset.provider===provider);
+      if(index===sceneCamera.focus) return;
+      sceneCamera.focus=index;
+      restartCameraTransition();
+      wake();
+    }
+    document.addEventListener('octopus-provider-focus',event=>focusProvider(event.detail?.provider));
+    function ringCamera(view, orbit, yaw, pitch) {
+      const cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch), b=-.36-pivot[1];
+      const x=pivot[0]+orbit[3]*b, y=pivot[1]+orbit[4]*b, z=pivot[2]+orbit[5]*b;
+      const rotate = (x,y,z) => {
+        const depth=-sy*x+cy*z;
+        return [cy*x+sy*z, cx*y-sx*depth, sx*y+cx*depth];
+      };
+      return {view,center:rotate(x,y,z),a:rotate(orbit[0],orbit[1],orbit[2]),c:rotate(orbit[6],orbit[7],orbit[8])};
+    }
+    function projectRing(camera, a, c, out) {
+      const {view,center} = camera;
+      const qx=center[0]+camera.a[0]*a+camera.c[0]*c;
+      const qy=center[1]+camera.a[1]*a+camera.c[1]*c;
+      const depth=center[2]+camera.a[2]*a+camera.c[2]*c, distance=view.cameraDistance ?? 9, perspective=distance/Math.max(.5,distance-depth);
+      out[0]=(1+view.center[0]+qx*perspective*view.lens[0])*.5*view.w;
+      out[1]=(1-view.center[1]-qy*perspective*view.lens[1])*.5*view.h;
+      out[2]=depth;
+      return out;
+    }
+    function fitProviderRing(view) {
+      const mobileLayout=document.documentElement.classList.contains('provider-mobile-layout');
+      const viewport=view.viewport || {x:0,y:0,w:view.w,h:view.h};
+      const compact=mobileLayout && viewport.h<=170;
+      const buttonSize=mobileLayout ? (compact ? 28 : 34) : 42;
+      const margin=buttonSize*.5+9;
+      let left=margin, right=view.w-margin;
+      try {
+        const frameRect=window.frameElement?.getBoundingClientRect();
+        if(frameRect){left=margin-frameRect.left;right=window.parent.innerWidth-margin-frameRect.left;}
+      } catch {}
+      const key=[view.w,view.h,view.scale,left,right,compact,viewport.x,viewport.y,viewport.w,viewport.h].join('|');
+      if(ringFit?.key===key) return ringFit;
+      let radius=Math.max(2.75,105/view.scale), verticalScale=1;
+      const fitView={...view,cameraDistance:9};
+      for(let attempt=0;attempt<3;attempt++) {
+        let fit=1, fitY=1;
+        for(let turn=0;turn<16;turn++) {
+          const orbit=orbitAt(turn*10);
+          for(const yaw of [-.175,.065]) for(const pitch of [.173,.323]) {
+            const camera=ringCamera(fitView,orbit,yaw,pitch);
+            projectRing(camera,0,0,ringCenter);
+            for(let sample=0;sample<32;sample++) {
+              const angle=sample*Math.PI*2/32;
+              projectRing(camera,radius*Math.cos(angle),radius*Math.sin(angle),ringPoint);
+              const dx=ringPoint[0]-ringCenter[0], dy=ringPoint[1]-ringCenter[1];
+              if(dx<0) fit=Math.min(fit,(ringCenter[0]-left)/-dx);
+              if(dx>0) fit=Math.min(fit,(right-ringCenter[0])/dx);
+              if(dy<0) fitY=Math.min(fitY,(ringCenter[1]-viewport.y-margin)/-dy);
+              if(dy>0) fitY=Math.min(fitY,(viewport.y+viewport.h-margin-ringCenter[1])/dy);
+            }
+          }
+        }
+        if(!compact) fit=Math.min(fit,fitY);
+        if(fit>=.995 || attempt===2) { verticalScale=compact?Math.min(1,fitY*.98):1; break; }
+        radius*=Math.max(.1,fit*.98);
+      }
+      return ringFit={key,radius,verticalScale,compact};
+    }
+    function layoutProviderRing(view) {
+      const {radius,verticalScale,compact}=fitProviderRing(view);
+      const camera=ringCamera(view,view.orbit,...view.pose);
+      projectRing(camera,0,0,ringCenter);
+      if(compact) {
+        let length=0;
+        for(let i=0;i<=320;i++) {
+          const angle=i*Math.PI*2/320;
+          projectRing(camera,radius*Math.cos(angle),radius*Math.sin(angle),ringPoint);
+          const x=ringPoint[0], y=ringCenter[1]+(ringPoint[1]-ringCenter[1])*verticalScale;
+          ringSamples[i*3]=x; ringSamples[i*3+1]=y; ringSamples[i*3+2]=ringPoint[2];
+          if(i) length+=Math.hypot(x-ringSamples[(i-1)*3],y-ringSamples[(i-1)*3+1]);
+          ringDistances[i]=length;
+        }
+        let segment=1;
+        providerButtons.forEach((button,index) => {
+          const distance=length*index/providerButtons.length;
+          while(segment<320 && ringDistances[segment]<distance) segment++;
+          const previous=segment-1;
+          const f=(distance-ringDistances[previous])/(ringDistances[segment]-ringDistances[previous] || 1);
+          const value=offset=>ringSamples[previous*3+offset]+(ringSamples[segment*3+offset]-ringSamples[previous*3+offset])*f;
+          ringPositions[index*3]=value(0); ringPositions[index*3+1]=value(1);
+          ringPositions[index*3+2]=.56+.44*smooth(-.8,.48,(value(2)-ringCenter[2])/radius);
+        });
+      } else {
+        providerButtons.forEach((button,index) => {
+          const angle=index*Math.PI*2/providerButtons.length;
+          projectRing(camera,radius*Math.cos(angle),radius*Math.sin(angle),ringPoint);
+          ringPositions[index*3]=ringPoint[0];
+          ringPositions[index*3+1]=ringPoint[1];
+          ringPositions[index*3+2]=.56+.44*smooth(-.8,.48,(ringPoint[2]-ringCenter[2])/radius);
+        });
+      }
+    }
+
+    // Move the scene's camera toward the selected mark, then follow its orbit.
+    function applyProviderCamera(view,dt) {
+      const baseLens=view.baseLens, baseCenter=view.baseCenter;
+      const centerX=(1+baseCenter[0])*.5*view.w, centerY=(1-baseCenter[1])*.5*view.h;
+      const focus=sceneCamera.focus;
+      let targetZoom=1, targetX=0, targetY=0;
+      if(focus>=0 && !motion.matches) {
+        targetZoom=document.documentElement.classList.contains('provider-mobile-layout')?2.2:2.55;
+        let goalX=view.w*.5;
+        if(!document.documentElement.classList.contains('provider-mobile-layout')) {
+          try {
+            const bounds=window.frameElement?.getBoundingClientRect();
+            if(bounds) goalX=Math.max(view.w*.28,Math.min(view.w*.68,window.parent.innerWidth*.52-bounds.left));
+          } catch {}
+        }
+        const goalY=view.h*.50;
+        targetX=goalX-centerX-targetZoom*(ringPositions[focus*3]-centerX);
+        targetY=goalY-centerY-targetZoom*(ringPositions[focus*3+1]-centerY);
+      }
+      if(motion.matches) {
+        sceneCamera.zoom=1; sceneCamera.x=sceneCamera.y=0; sceneCamera.elapsed=1;
+      } else {
+        sceneCamera.elapsed=Math.min(1.25,sceneCamera.elapsed+dt);
+        const t=sceneCamera.elapsed/1.25, eased=t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+        sceneCamera.zoom=sceneCamera.fromZoom+(targetZoom-sceneCamera.fromZoom)*eased;
+        sceneCamera.x=sceneCamera.fromX+(targetX-sceneCamera.fromX)*eased;
+        sceneCamera.y=sceneCamera.fromY+(targetY-sceneCamera.fromY)*eased;
+      }
+      const zoom=sceneCamera.zoom;
+      view.lens=[baseLens[0]*zoom,baseLens[1]*zoom];
+      view.center=[baseCenter[0]+2*sceneCamera.x/view.w,baseCenter[1]-2*sceneCamera.y/view.h];
+      if(view.basePointScale!=null) view.pointScale=view.basePointScale*zoom;
+      for(let i=0;i<providerButtons.length;i++) {
+        visibleRingPositions[i*3]=centerX+(ringPositions[i*3]-centerX)*zoom+sceneCamera.x;
+        visibleRingPositions[i*3+1]=centerY+(ringPositions[i*3+1]-centerY)*zoom+sceneCamera.y;
+        visibleRingPositions[i*3+2]=ringPositions[i*3+2];
+      }
+      sceneCamera.centerX=centerX; sceneCamera.centerY=centerY;
+    }
+    function publishProviderRing() {
+      const state={positions:visibleRingPositions,zoom:sceneCamera.zoom};
+      markContainer.ringState=state;
+      markContainer.classList.add('is-ready');
+      document.dispatchEvent(new CustomEvent('octopus-provider-layout',{detail:state}));
     }
 
     function smooth(lo,hi,value) {
@@ -318,7 +554,7 @@ SOFTWARE.
             +Math.max(0,pad-p.edge)/view.scale*4,0);
           pool.push({shoal,path,mid,risk});
         }
-        // Prefer occupied, luminous patches of water. There are no predetermined logo positions.
+        // Keep the original moving particle targets for the arm signals.
         for (const option of pool) {
           let light=0;
           for (const nearby of pool) {
@@ -349,7 +585,7 @@ SOFTWARE.
       return {
         reset() { previous=-1; },
         sample(clock,view,stillWater=false) {
-          // Four groups cycle through the marks with a short, soft transition.
+          // The signal targets retain their original timing and soft transitions.
           const t=motion.matches?3.25:clock, lap=Math.floor(t/logoCycle), phase=t-lap*logoCycle;
           let wave=waveStarts.length-1;
           while (wave>=0 && phase<waveStarts[wave]) wave--;
@@ -375,7 +611,7 @@ SOFTWARE.
 
     const signal = new Float32Array([-1, 0, 0, -1]);
     const armTip = new Float32Array(4);
-    let signalGroup = -1;
+    let signalPulse = -1;
     let signalArm = -1;
     let signalHost = -1;
     let headSweepProgress = -1;
@@ -399,14 +635,15 @@ SOFTWARE.
         * (1 - smooth(4.1, 4.8, age));
       if (envelope <= .001) return signal;
 
-      const group = lap * 4 + wave;
-      if (signalGroup !== group) {
-        let bestDistance = Infinity;
+      const pulseKey = (lap * waveStarts.length + wave) * 2 + pulseNumber;
+      if (signalPulse !== pulseKey) {
+        const candidates = new Array(8);
         for (let slot = 0; slot < view.hosts.length; slot += 4) {
           if (view.hosts[slot + 3] < .3) continue;
           const target = projectDust(particles, view.hosts[slot], clock, view.orbit, view);
           if (target.edge < 8 || target.radius < 1.08) continue;
           for (let arm = 0; arm < 8; arm++) {
+            if (arm === signalArm) continue;
             const base = Math.PI * 2 * arm / 8 + .20;
             const angle = base + .24 * Math.sin(3.2 + arm * 1.1);
             const radius = .38 + 2.10 + .26 * Math.sin(arm * 1.7);
@@ -415,15 +652,18 @@ SOFTWARE.
             armTip[2] = -.115 + radius * .76 * Math.sin(angle);
             const tip = projectDust(armTip, 0, clock, view.orbit, view);
             const distance = Math.hypot(tip.px - target.px, tip.py - target.py);
-            if (distance < bestDistance) {
-              bestDistance = distance;
-              signalArm = arm;
-              signalHost = view.hosts[slot];
+            if (!candidates[arm] || distance < candidates[arm].distance) {
+              candidates[arm] = { arm, host: view.hosts[slot], distance };
             }
           }
         }
-        if (bestDistance === Infinity) return signal;
-        signalGroup = group;
+        // Choose a nearby visible logo while avoiding the arm used by the last pulse.
+        const choices = candidates.filter(Boolean).sort((a, b) => a.distance - b.distance).slice(0, 3);
+        if (!choices.length) return signal;
+        const chosen = choices[Math.floor(Math.random() * choices.length)];
+        signalArm = chosen.arm;
+        signalHost = chosen.host;
+        signalPulse = pulseKey;
       }
       const hostSlot = Array.from({ length: 4 }, (_, i) => i * 4)
         .find(slot => view.hosts[slot] === signalHost && view.hosts[slot + 3] > 0);
@@ -467,7 +707,7 @@ SOFTWARE.
       uniform vec2 lens, center, pose, metric;
       uniform vec3 pivot;
       uniform mat3 orbit;
-      uniform float time;
+      uniform float time, cameraDistance;
       vec3 project(vec4 origin) {
         vec3 p = origin.xyz;
         if (origin.w < .5) {
@@ -489,7 +729,7 @@ SOFTWARE.
         float cy=cos(pose.x), sy=sin(pose.x), cx=cos(pose.y), sx=sin(pose.y);
         float x=cy*p.x + sy*p.z, z=-sy*p.x + cy*p.z;
         vec3 q=vec3(x,cx*p.y-sx*z,sx*p.y+cx*z);
-        return vec3(center + q.xy * lens * (9./(9.-q.z)),q.z);
+        return vec3(center + q.xy * lens * (cameraDistance/max(.5,cameraDistance-q.z)),q.z);
       }`;
 
     // Measure focus in projected model units so it follows the subject at every aspect ratio.
@@ -544,7 +784,7 @@ SOFTWARE.
         float middle=centerFocus((gl_Position.xy-center)/lens);
         float subject=origin.w<5.5 ? mix(1.,.24,smoothstep(4.,5.,origin.w)) : 0.;
         focused=middle*subject*(1.-.20*smoothstep(.44,1.15,abs(p.z-.18)));
-        float core=look.x*9./(9.-p.z)*mix(1.,.95,focused);
+        float core=look.x*cameraDistance/max(.5,cameraDistance-p.z)*mix(1.,.95,focused);
         float coc=look.w + 1.08*pow(max(0.,abs(p.z-.10)-.47),1.30);
         if (origin.w>4.5 && origin.w<5.5) coc+=2.2*smoothstep(.58,1.63,p.z);
         if (origin.w > 5.5) coc=look.w + .53*abs(p.z-.10);
@@ -570,12 +810,6 @@ SOFTWARE.
             float edge=min(1.-abs(gl_Position.x),1.-abs(gl_Position.y));
             float reveal=host.w*smoothstep(.025,.13,edge)*smoothstep(.30,.91,surround);
             tint+=vec3(.047,.072,.14)*reveal;
-            if (grain==host.x && reveal>.001) {
-              if (abs(host.x-signal.w)<.5) reveal=min(1.,reveal+signal.z*smoothstep(.72,1.,signal.y)*.22);
-              float symbolSize=min(spriteLimit,markPixels*clamp(sqrt(9./(9.-p.z)),.86,1.24));
-              gl_PointSize=max(beadSize,symbolSize);
-              emblem=vec4(host.z,reveal,gl_PointSize/beadSize,gl_PointSize/symbolSize);
-            }
           }
         }
       }`;
@@ -820,12 +1054,14 @@ SOFTWARE.
         canvas.width=sw;
         canvas.height=sh;
         screen={w:sw,h:sh,fbo:null};
-        Object.assign(view,framing(w,h));
+        Object.assign(view,stageFraming(w,h));
+        view.baseLens=[...view.lens]; view.baseCenter=[...view.center];
         const aspect=w/h;
         view.pointScale=dpr*Math.max(.53,Math.min(2.45,view.scale/151))*(mobile?1.08:1);
+        view.basePointScale=view.pointScale;
         view.markPixels=view.markCss*dpr;
         sequence.reset();
-        signalGroup=-1;
+        signalPulse=-1;
         const longEdge=mobile?160:220;
         const fw=Math.max(12,Math.round(longEdge*Math.min(1,aspect))), fh=Math.max(12,Math.round(longEdge*Math.min(1,1/aspect)));
         texel=[1/fw,1/fh];
@@ -865,6 +1101,10 @@ SOFTWARE.
         view.time=clock;
         orbitAt(clock,view.orbit);
         view.pose=[-.055+.12*gaze[0],.248+.075*gaze[1]];
+        view.cameraDistance=9-.75*Math.max(0,Math.min(1,(sceneCamera.zoom-1)/1.55));
+        view.lens=view.baseLens; view.center=view.baseCenter;
+        layoutProviderRing(view);
+        applyProviderCamera(view,dt);
         view.hosts=sequence.sample(clock,view);
         view.signal=signalAt(clock,view,cloud.rest);
         view.headSweepProgress=headSweepProgress;
@@ -886,43 +1126,45 @@ SOFTWARE.
         draw(programs.blur,a,{image:b.tex,stepSize:[0,spread/b.h]});
         draw(programs.finish,screen,{...view,image:scene.tex,glow:a.tex});
       }
-      return {kind:'webgl2',resize,reset,render};
+      return {kind:'webgl2',resize,reset,render,view};
     }
 
-    // The offline poster uses the same shoals at its baked camera pose, including its cover crop.
-    let otherDensity;
     function posterRenderer() {
-      const orbit=orbitAt(0);
-      let data, view, sequence, last=-Infinity, showing=[];
-      function resize(w,h) {
-        const compact=w/h<=.61;
-        const ref=compact?[390,844]:(w/h<=1.1?[971,1213]:[1440,900]);
-        data=compact===mobile?cloud:(otherDensity??=makeCloud(compact));
-        view=framing(w,h,...ref);
-        view.pose=[-.055,.248];
-        sequence=markSequence(data);
-        last=-Infinity;
-      }
-      function render(clock) {
-        if (!motion.matches && clock>=last && clock-last<1/24) return;
-        last=clock;
-        const hosts=sequence.sample(clock,view,true), visible=[];
-        for (let i=0;i<hosts.length;i+=4) {
-          if (hosts[i+3]<=.001) continue;
-          const p=projectDust(data.rest,hosts[i],0,orbit,view);
-          const svg=marks[hosts[i+2]], side=view.markCss*.8125*Math.min(1.24,Math.max(.86,Math.sqrt(p.perspective)));
-          svg.style.left=p.px+'px'; svg.style.top=p.py+'px'; svg.style.width=side+'px';
-          svg.style.opacity=.76*hosts[i+3]*smooth(.95,1.24,p.radius);
-          visible.push(svg);
-        }
-        for (const svg of showing) if (!visible.includes(svg)) svg.style.opacity=0;
-        showing=visible;
-      }
-      return {kind:'still',resize,render,reset(){last=-Infinity;}};
+      const view = {orbit:orbitAt(0), pose:[-.055,.248]};
+      return {
+        kind:'still', view,
+        resize(w,h) {
+          const viewport=stageViewport(w,h), aspect=viewport.w/viewport.h;
+          const ref = aspect <= .61 ? [390,844] : (aspect <= 1.1 ? [971,1213] : [1440,900]);
+          Object.assign(view,stageFraming(w,h,...ref));
+          view.baseLens=[...view.lens]; view.baseCenter=[...view.center];
+          const main=canvas.parentElement;
+          main.style.setProperty('--poster-left',`${viewport.x}px`);
+          main.style.setProperty('--poster-top',`${viewport.y}px`);
+          main.style.setProperty('--poster-width',`${viewport.w}px`);
+          main.style.setProperty('--poster-height',`${viewport.h}px`);
+          const image=aspect <= .61 ? 'portrait' : (aspect <= 1.1 ? 'medium' : 'wide');
+          main.style.setProperty('--still',`url("assets/octopus-fallback-${image}.webp")`);
+        },
+        render(clock,gaze,dt) {
+          orbitAt(clock,view.orbit);
+          view.cameraDistance=9-.75*Math.max(0,Math.min(1,(sceneCamera.zoom-1)/1.55));
+          view.lens=view.baseLens; view.center=view.baseCenter;
+          layoutProviderRing(view);
+          applyProviderCamera(view,dt);
+          const main=canvas.parentElement;
+          main.style.setProperty('--poster-center-x',`${sceneCamera.centerX-view.viewport.x}px`);
+          main.style.setProperty('--poster-center-y',`${sceneCamera.centerY-view.viewport.y}px`);
+          main.style.setProperty('--poster-pan-x',`${sceneCamera.x}px`);
+          main.style.setProperty('--poster-pan-y',`${sceneCamera.y}px`);
+          main.style.setProperty('--poster-zoom',sceneCamera.zoom);
+        },
+        reset(){}
+      };
     }
 
     let renderer, width=0,height=0,ratio=0, req=0, previousTime=0, clock=0;
-    let inViewport=true;
+    let inViewport=true, providerPointerActive=false;
     let lastInput=-Infinity, active=false, pointer=null, start=null, end=null, velocityOrigin=null, tap=false;
     const gaze=[0,0], aim=[0,0];
     function wake() {
@@ -948,7 +1190,6 @@ SOFTWARE.
     }
     function usePoster() {
       still();
-      marks.forEach(svg=>{svg.style.opacity=0;});
       renderer=posterRenderer(); width=height=0; size();
     }
     function init() {
@@ -979,6 +1220,17 @@ SOFTWARE.
       pointer=p;
       wake();
     }
+    document.addEventListener('octopus-provider-pointer', event => {
+      const e = event.detail;
+      if (!e) return;
+      if (e.type === 'pointerenter') { providerPointerActive=true; return; }
+      if (e.type === 'pointerleave') { providerPointerActive=false; return; }
+      if (e.type === 'pointerup' || e.type === 'pointercancel') {
+        if (e.pointerType === 'touch') { providerPointerActive=false; pointer = null; aim.fill(0); }
+      } else {
+        input(e);
+      }
+    });
     function takeStroke(dt) {
       if (!start || !end) return null;
       const a=start,b=end,origin=velocityOrigin;
@@ -1001,8 +1253,10 @@ SOFTWARE.
       if (!motion.matches) {
         clock+=dt;
         const follow=1-Math.exp(-4.2*dt);
-        gaze[0]+=(aim[0]-gaze[0])*follow;
-        gaze[1]+=(aim[1]-gaze[1])*follow;
+        if (!providerPointerActive) {
+          gaze[0]+=(aim[0]-gaze[0])*follow;
+          gaze[1]+=(aim[1]-gaze[1])*follow;
+        }
         stroke=takeStroke(dt);
         if (stroke) lastInput=now;
       }
@@ -1010,6 +1264,7 @@ SOFTWARE.
       if (active&&!moving) renderer.reset();
       active=moving;
       renderer.render(clock,gaze,dt,stroke,active);
+      publishProviderRing();
       if (canvas.dataset.renderer!==renderer.kind) canvas.dataset.renderer=renderer.kind;
       if (!motion.matches) wake();
     }
@@ -1022,6 +1277,7 @@ SOFTWARE.
     document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else wake();});
     motion.addEventListener('change',()=>{
       suspend(); clock=0; gaze.fill(0); active=false; lastInput=-Infinity;
+      restartCameraTransition();
       if(renderer) renderer.reset();
       wake();
     });
