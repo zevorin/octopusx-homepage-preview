@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#03080a">
+  <title>粒子章鱼 · OctopusX</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: dark; background: #03080a; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    main { position: fixed; inset: 0; touch-action: none; background: #03080a; }
+    main.is-still { background: #03080a var(--still) center / cover no-repeat; }
+    canvas { display: block; width: 100%; height: 100%; visibility: hidden; }
+    canvas[data-renderer="webgl2"] { visibility: visible; }
+    .provider-marks { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    canvas[data-renderer="still"] + .provider-marks { display: block; }
+    .provider-mark {
+      position: absolute; opacity: 0; width: 0; height: auto;
+      color: #c9d5fa; fill: currentColor; fill-rule: evenodd;
+      transform: translate(-50%, -50%); filter: blur(.35px) drop-shadow(0 0 4px #93a9ff66);
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="粒子章鱼和周围的虚焦光点一起缓慢旋转。外围的光点偶尔显出几个 AI 厂商标志。用鼠标或手指划过，可以搅动光点。">
+    <canvas data-octopus-background aria-hidden="true"></canvas>
+    <div class="provider-marks" aria-hidden="true">
+      <!-- Monochrome outlines from the icon collection used by OctopusX.
+           https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/
+           https://github.com/lobehub/lobe-icons
+
+MIT License
+
+Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+      -->
+      <svg class="provider-mark" data-provider="openai" viewBox="0 0 24 24" focusable="false">
+        <title>OpenAI</title>
+        <path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="deepseek" viewBox="0 0 24 24" focusable="false">
+        <title>DeepSeek</title>
+        <path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="google" viewBox="0 0 24 24" focusable="false">
+        <title>Google</title>
+        <path d="M23 12.245c0-.905-.075-1.565-.236-2.25h-10.54v4.083h6.186c-.124 1.014-.797 2.542-2.294 3.569l-.021.136 3.332 2.53.23.022C21.779 18.417 23 15.593 23 12.245z"/>
+        <path d="M12.225 23c3.03 0 5.574-.978 7.433-2.665l-3.542-2.688c-.948.648-2.22 1.1-3.891 1.1a6.745 6.745 0 01-6.386-4.572l-.132.011-3.465 2.628-.045.124C4.043 20.531 7.835 23 12.225 23z"/>
+        <path d="M5.84 14.175A6.65 6.65 0 015.463 12c0-.758.138-1.491.361-2.175l-.006-.147-3.508-2.67-.115.054A10.831 10.831 0 001 12c0 1.772.436 3.447 1.197 4.938l3.642-2.763z"/>
+        <path d="M12.225 5.253c2.108 0 3.529.892 4.34 1.638l3.167-3.031C17.787 2.088 15.255 1 12.225 1 7.834 1 4.043 3.469 2.197 7.062l3.63 2.763a6.77 6.77 0 016.398-4.572z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="anthropic" viewBox="0 0 24 24" focusable="false">
+        <title>Anthropic</title>
+        <path d="M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48zm-7.258 0h3.767L16.906 20h-3.674l-1.343-3.461H5.017l-1.344 3.46H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="meta" viewBox="0 0 24 24" focusable="false">
+        <title>Meta</title>
+        <path d="M6.897 4c1.915 0 3.516.932 5.43 3.376l.282-.373c.19-.246.383-.484.58-.71l.313-.35C14.588 4.788 15.792 4 17.225 4c1.273 0 2.469.557 3.491 1.516l.218.213c1.73 1.765 2.917 4.71 3.053 8.026l.011.392.002.25c0 1.501-.28 2.759-.818 3.7l-.14.23-.108.153c-.301.42-.664.758-1.086 1.009l-.265.142-.087.04a3.493 3.493 0 01-.302.118 4.117 4.117 0 01-1.33.208c-.524 0-.996-.067-1.438-.215-.614-.204-1.163-.56-1.726-1.116l-.227-.235c-.753-.812-1.534-1.976-2.493-3.586l-1.43-2.41-.544-.895-1.766 3.13-.343.592C7.597 19.156 6.227 20 4.356 20c-1.21 0-2.205-.42-2.936-1.182l-.168-.184c-.484-.573-.837-1.311-1.043-2.189l-.067-.32a8.69 8.69 0 01-.136-1.288L0 14.468c.002-.745.06-1.49.174-2.23l.1-.573c.298-1.53.828-2.958 1.536-4.157l.209-.34c1.177-1.83 2.789-3.053 4.615-3.16L6.897 4zm-.033 2.615l-.201.01c-.83.083-1.606.673-2.252 1.577l-.138.199-.01.018c-.67 1.017-1.185 2.378-1.456 3.845l-.004.022a12.591 12.591 0 00-.207 2.254l.002.188c.004.18.017.36.04.54l.043.291c.092.503.257.908.486 1.208l.117.137c.303.323.698.492 1.17.492 1.1 0 1.796-.676 3.696-3.641l2.175-3.4.454-.701-.139-.198C9.11 7.3 8.084 6.616 6.864 6.616zm10.196-.552l-.176.007c-.635.048-1.223.359-1.82.933l-.196.198c-.439.462-.887 1.064-1.367 1.807l.266.398c.18.274.362.56.55.858l.293.475 1.396 2.335.695 1.114c.583.926 1.03 1.6 1.408 2.082l.213.262c.282.326.529.54.777.673l.102.05c.227.1.457.138.718.138.176.002.35-.023.518-.073.338-.104.61-.32.813-.637l.095-.163.077-.162c.194-.459.29-1.06.29-1.785l-.006-.449c-.08-2.871-.938-5.372-2.2-6.798l-.176-.189c-.67-.683-1.444-1.074-2.27-1.074z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="alibabacloud" viewBox="0 0 24 24" focusable="false">
+        <title>Alibaba Cloud</title>
+        <path d="M14.752 4.64h5.274C22.242 4.64 24 6.475 24 8.691V15.8a3.947 3.947 0 01-3.974 3.975h-5.274l1.299-1.835 3.822-1.222c.688-.23 1.146-.918 1.146-1.605v-5.81c0-.687-.458-1.375-1.146-1.605L16.05 6.475l-1.3-1.835zM2.98 15.111c0 .688.46 1.376 1.147 1.606l3.822 1.146 1.3 1.835H3.974A3.947 3.947 0 010 15.723V8.69c0-2.216 1.758-4.05 3.975-4.05h5.273L7.95 6.474 4.127 7.697c-.688.23-1.146.918-1.146 1.606v5.808z"/>
+        <path d="M16.051 11.213H8.025v1.835h8.026v-1.835z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="mistral" viewBox="0 0 24 24" focusable="false">
+        <title>Mistral AI</title>
+        <path clip-rule="evenodd" d="M3.428 3.4h3.429v3.428h3.429v3.429h-.002 3.431V6.828h3.427V3.4h3.43v13.714H24v3.429H13.714v-3.428h-3.428v-3.429h-3.43v3.428h3.43v3.429H0v-3.429h3.428V3.4zm10.286 13.715h3.428v-3.429h-3.427v3.429z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="bytedance" viewBox="0 0 24 24" focusable="false">
+        <title>ByteDance</title>
+        <path d="M14.944 18.587l-1.704-.445V10.01l1.824-.462c1-.254 1.84-.461 1.88-.453.032 0 .056 2.235.056 4.972v4.973l-.176-.008c-.104 0-.952-.207-1.88-.446z"/>
+        <path d="M7 16.542c0-2.736.024-4.98.064-4.98.032-.008.872.2 1.88.454l1.816.461-.016 4.05-.024 4.049-1.632.422c-.896.23-1.736.445-1.856.469L7 21.523v-4.98z"/>
+        <path d="M19.24 12.477c0-9.03.008-9.515.144-9.475.072.024.784.207 1.576.406.792.207 1.576.405 1.744.445l.296.08-.016 8.56-.024 8.568-1.624.414c-.888.23-1.728.437-1.856.47l-.24.055v-9.523z"/>
+        <path d="M1 12.509c0-4.678.024-8.505.064-8.505.032 0 .872.207 1.872.454l1.824.461v7.582c0 4.16-.016 7.574-.032 7.574-.024 0-.872.215-1.88.47L1 21.013v-8.505z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="xai" viewBox="0 0 24 24" focusable="false">
+        <title>xAI</title>
+        <path d="M6.469 8.776L16.512 23h-4.464L2.005 8.776H6.47zm-.004 7.9l2.233 3.164L6.467 23H2l4.465-6.324zM22 2.582V23h-3.659V7.764L22 2.582zM22 1l-9.952 14.095-2.233-3.163L17.533 1H22z"/>
+      </svg>
+      <svg class="provider-mark" data-provider="minimax" viewBox="0 0 24 24" focusable="false">
+        <title>MiniMax</title>
+        <path d="M16.278 2c1.156 0 2.093.927 2.093 2.07v12.501a.74.74 0 00.744.709.74.74 0 00.743-.709V9.099a2.06 2.06 0 012.071-2.049A2.06 2.06 0 0124 9.1v6.561a.649.649 0 01-.652.645.649.649 0 01-.653-.645V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v7.472a2.037 2.037 0 01-2.048 2.026 2.037 2.037 0 01-2.048-2.026v-12.5a.785.785 0 00-.788-.753.785.785 0 00-.789.752l-.001 15.904A2.037 2.037 0 0113.441 22a2.037 2.037 0 01-2.048-2.026V18.04c0-.356.292-.645.652-.645.36 0 .652.289.652.645v1.934c0 .263.142.506.372.638.23.131.514.131.744 0a.734.734 0 00.372-.638V4.07c0-1.143.937-2.07 2.093-2.07zm-5.674 0c1.156 0 2.093.927 2.093 2.07v11.523a.648.648 0 01-.652.645.648.648 0 01-.652-.645V4.07a.785.785 0 00-.789-.78.785.785 0 00-.789.78v14.013a2.06 2.06 0 01-2.07 2.048 2.06 2.06 0 01-2.071-2.048V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v3.8a2.06 2.06 0 01-2.071 2.049A2.06 2.06 0 010 12.9v-1.378c0-.357.292-.646.652-.646.36 0 .653.29.653.646V12.9c0 .418.343.757.766.757s.766-.339.766-.757V9.099a2.06 2.06 0 012.07-2.048 2.06 2.06 0 012.071 2.048v8.984c0 .419.343.758.767.758.423 0 .766-.339.766-.758V4.07c0-1.143.937-2.07 2.093-2.07z"/>
+      </svg>
+    </div>
+  </main>
+  <script>
+  (() => {
+    'use strict';
+
+    const marks = [...document.querySelectorAll('.provider-mark')];
+    const tileSize=128, tileGrid=[4,Math.ceil(marks.length/4)];
+    const pivot=new Float32Array([-.075,.12,-.115]);
+    const canvas = document.querySelector('canvas');
+    const still = () => { canvas.dataset.renderer = 'still'; canvas.parentElement.classList.add('is-still'); };
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
+    const mobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 610;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const maxTextureSize = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096;
+
+    // Sample a hollow sphere and fragments of tori. All distances are in the same 3D space.
+    function makeCloud(compact=mobile) {
+      let seed = 4907831;
+      const tau = Math.PI * 2, detail = compact ? .74 : 1;
+      const points = [], optics = [], shoals=[];
+      function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+      const noise = () => (random() + random() + random() - 1.5) * 1.65;
+      const count = n => Math.round(n * detail);
+      const clamp = x => Math.max(0, Math.min(1, x));
+      function grain(x, y, z, layer, size, light, hue, blur = 0) {
+        const flicker = random();
+        points.push(x, y, z, layer);
+        optics.push(
+          size * (.57 + .66 * random() + 1.22 * flicker ** 10),
+          light * (.19 + .83 * random() ** 1.35 + .94 * flicker ** 9),
+          clamp(hue + .15 * (random() - .5)), blur
+        );
+      }
+
+      // A sparse silvery shell. Shell thickness grows slightly near the bottom.
+      for (let i = 0; i < count(3250); i++) {
+        const v = 2 * random() - 1, a = tau * random(), r = Math.sqrt(1 - v * v);
+        const nx = r * Math.cos(a), nz = r * Math.sin(a);
+        let shell = 1 + .020 * noise() + .012 * Math.sin(4 * a + 4.5 * v);
+        if (random() < .11) shell -= random() * (.07 + .085 * (1 - v));
+        const x = -.075 + .696 * nx * shell - .025 * v;
+        const y = .889 + .664 * v * shell;
+        const z = -.115 + .683 * nz * shell;
+        const key = Math.max(0, -.47 * nx + .52 * v + .54 * nz);
+        const rim = (1 - Math.abs(.95 * nz + .22 * v)) ** 2;
+        const dapples = .80 + .20 * Math.sin(4 * a + 8 * v) * Math.sin(7 * a - 5 * v);
+        const light = (.32 + .54 * key + .31 * rim) * dapples * (.83 + .17 * Math.max(0, nz));
+        grain(x, y, z, 0, 1.54, light, .69 + .20 * key - .05 * v, .28 + .30 * random());
+      }
+
+      // A softly filled particle cloud connects the mantle to the arms.
+      for (let i = 0; i < count(2100); i++) {
+        const a = tau * random(), r = Math.sqrt(random());
+        const x = -.075 + .48 * r * Math.cos(a);
+        const z = -.115 + .38 * r * Math.sin(a);
+        const y = .10 + .11 * noise() - .10 * r;
+        const light = (.38 + .30 * (1 - r)) * (.7 + .3 * random());
+        grain(x, y, z, 1, 1.42, light, .66 + .15 * random(), .32 + .25 * random());
+        if (i % 2 === 0) {
+          points.length -= 4;
+          optics.length -= 4;
+        }
+      }
+
+      // Eight tapered ribbons drift outward in depth, each bending along its own path.
+      for (let arm = 0; arm < 8; arm++) {
+        const base = tau * arm / 8 + .20;
+        const length = 2.10 + .26 * Math.sin(arm * 1.7);
+        for (let i = 0; i < count(730); i++) {
+          const t = random();
+          const bend = .24 * Math.sin(t * 3.2 + arm * 1.1) * t;
+          const angle = base + bend;
+          const radius = .38 + length * t;
+          const across = tau * random();
+          const thickness = (.105 * (1 - t) ** 1.05 + .006) * (.75 + .4 * random());
+          const sideways = Math.cos(across) * thickness;
+          const tip = smooth(.55, 1, t);
+          const scatter = .22 * tip;
+          const x = -.075 + radius * Math.cos(angle) - sideways * Math.sin(angle)
+            + scatter * Math.sin(i * 12.989 + arm);
+          const z = -.115 + radius * .76 * Math.sin(angle) + sideways * Math.cos(angle)
+            + scatter * Math.cos(i * 7.431 + arm);
+          const y = .04 - .40 * t + .17 * Math.sin(t * 4.1 + arm * .8) * t
+            + Math.sin(across) * thickness * .75 + scatter * .55 * Math.sin(i * 4.274 + arm);
+          const taper = 1 - smooth(.78, 1, t);
+          const shimmer = .72 + .28 * Math.sin(t * 15 + arm) ** 2;
+          grain(x, y, z, 1 + arm % 4, 1.25, (.21 + .38 * taper) * shimmer * (1 - .22 * tip),
+            .63 + .18 * Math.cos(across) ** 2, .34 + .36 * t + 2.8 * tip);
+          if (i % 5 < 2 || (t < .22 && i % 3 === 0)) {
+            points.length -= 4;
+            optics.length -= 4;
+          }
+        }
+      }
+      // The distant and foreground caustics are broken into islands, with open water in between.
+      function shoal(x, y, z, n, spread, size, light, hue, blur) {
+        const first=points.length/4, grains=count(n);
+        for (let i = 0; i < grains; i++) {
+          grain(x + noise() * spread, y + noise() * spread * .46, z + noise() * spread,
+            6, size, light, hue, blur * (.64 + .85 * random()));
+        }
+        if (grains >= 2) shoals.push({first, grains, light});
+      }
+      for (let i = 0; i < 92; i++) {
+        const x = (random() - .5) * 13.3, z = -2.00 - 2.78 * random();
+        const y = -.10 + .21 * Math.sin(x * 1.38) + .18 * noise();
+        const near = random();
+        shoal(x,y,z,2 + 4 * random(),.08 + .12 * random(),1.0 + 2.0 * near,
+          .018 + .25 * near ** 3,.15 + .27 * random(),2.5 + 7.8 * random());
+      }
+      for (let i = 0; i < 102; i++) {
+        const lane = random() < .63 ? 1 : 0;
+        const x = (random() - .5) * 7.5, z = .4 + random() * 3.0;
+        const y = -.55 + .45 * noise();
+        const shine = random();
+        shoal(x,y,z,2 + 4 * random(),.061 + .06 * random(),1.5 + 1.6 * shine,
+          .041 + .44 * shine ** 4,.19 + .24 * random(),2.2 + 4.4 * lane + 3.8 * random());
+      }
+      function bead(x,y,z,hue,lum,blur) {
+        points.push(x,y,z,6);
+        optics.push(1.8+1.65*random(),lum,hue,blur);
+      }
+      for (let i=0; i<162; i++) {
+        const x=(i+.8*random())/162*12-6, z=-1.7-3.1*random();
+        const y=-.093+.25*Math.sin(1.31*x)+.26*noise();
+        const shine=random();
+        bead(x,y,z,.17+.28*random()+.12*shine**4,.046+1.51*shine**4,3.1+8.5*random()**1.4);
+      }
+      for (let i=0; i<184; i++) {
+        const outer=random()<.66;
+        const z=.3 + random()*3.1;
+        const x=(random()-.5)*7.7;
+        const y=-.55+.42*noise();
+        const shine=random();
+        bead(x,y,z,.16+.30*random()+.17*shine**4,
+          .076+1.51*shine**4+.47*Math.max(0,(shine-.94)/.06),(outer?5.0:2.9)+7.8*random()**1.4);
+      }
+      for (let i = 0; i < count(230); i++) {
+        grain(noise() * 2.7, -.43 + noise() * .43, noise() * 1.7, 6,
+          .66 + .95 * random(), .052 + .16 * random() ** 4, .43, .8 + 2.4 * random());
+      }
+      // Spread soft foreground and distant particles above and below the subject.
+      for (let i = 0; i < count(300); i++) {
+        const x = (random() - .5) * 12.6;
+        const y = (random() - .5) * 4.8;
+        const z = -3.6 + random() * 7.0;
+        const shine = random();
+        bead(x, y, z, .19 + .32 * random(),
+          .055 + .65 * shine ** 3, 5.4 + 7.0 * random());
+      }
+      return { rest: new Float32Array(points), optics: new Float32Array(optics), count: points.length / 4, shoals };
+    }
+
+    // One rigid turn for the sculpture, both caustic belts, the free motes and their emblems.
+    function orbitAt(time, out=new Float32Array(9)) {
+      const angle=time*2*Math.PI/160, c=Math.cos(angle), s=Math.sin(angle), k=1-c;
+      const y=1/Math.hypot(1,.14), z=.14*y;
+      out[0]=c;    out[3]=-z*s;      out[6]=y*s;
+      out[1]=z*s;  out[4]=c+y*y*k;   out[7]=y*z*k;
+      out[2]=-y*s; out[5]=y*z*k;     out[8]=c+z*z*k;
+      return out;
+    }
+
+    function framing(w,h,refW=w,refH=h) {
+      const cover=Math.max(w/refW,h/refH), aspect=refW/refH;
+      const landscape=Math.max(0,Math.min(1,(aspect-.84)/.84));
+      const scale=Math.min(refW/4.72,refH/5.15)*cover;
+      return {
+        w,h,scale,markCss:Math.max(27,Math.min(46,scale*.23)), metric:[w/h,1],
+        lens:[2*scale/w,2*scale/h],
+        center:[(2*(.46+.034*landscape)-1)*refW*cover/w,(1-2*(.515-.009*landscape))*refH*cover/h]
+      };
+    }
+
+    // Preview a real shoal's trajectory when choosing hosts. The live sprite itself is its host particle.
+    function projectDust(data,first,time,orbit,view) {
+      const i=first*4;
+      const x=data[i]+.020*Math.sin(time*.11+data[i+1]+data[i+2]);
+      const a=x-pivot[0], b=data[i+1]+.018*Math.cos(time*.18+x*1.22)-pivot[1], c=data[i+2]-pivot[2];
+      const wx=pivot[0]+orbit[0]*a+orbit[3]*b+orbit[6]*c;
+      const wy=pivot[1]+orbit[1]*a+orbit[4]*b+orbit[7]*c;
+      const wz=pivot[2]+orbit[2]*a+orbit[5]*b+orbit[8]*c;
+      const [yaw,pitch]=view.pose, cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch);
+      const zz=-sy*wx+cy*wz, depth=sx*wy+cx*zz, perspective=9/(9-depth);
+      const u=(cy*wx+sy*wz)*perspective, v=(cx*wy-sx*zz)*perspective;
+      const px=(1+view.center[0]+u*view.lens[0])*.5*view.w;
+      const py=(1-view.center[1]-v*view.lens[1])*.5*view.h;
+      return {u,v,px,py,perspective,edge:Math.min(px,py,view.w-px,view.h-py),
+        radius:Math.hypot((u+.10)/1.38,(v-.37)/1.41)};
+    }
+
+    function smooth(lo,hi,value) {
+      const t=Math.max(0,Math.min(1,(value-lo)/(hi-lo)));
+      return t*t*(3-2*t);
+    }
+    const logoCycle=20;
+    const waveStarts=[.15,5.15,10.15,15.15];
+    function markSequence(cloud) {
+      let previous=-1, hosts=[];
+      const slots=new Float32Array(16);
+      function choose(group,start,view,fixed,amount) {
+        const pad=view.markCss*.72+6;
+        const trajectory=[.7,2.3,4.5].map(offset=>{
+          const t=fixed?0:start+offset;
+          return {t,orbit:orbitAt(t)};
+        });
+        const pool=[];
+        for (const shoal of cloud.shoals) {
+          const path=trajectory.map(({t,orbit})=>projectDust(cloud.rest,shoal.first,t,orbit,view));
+          const mid=path[1];
+          if (mid.radius<1.08 || mid.edge<pad) continue;
+          const risk=path.reduce((sum,p)=>sum+Math.max(0,1.25-p.radius)*5
+            +Math.max(0,pad-p.edge)/view.scale*4,0);
+          pool.push({shoal,path,mid,risk});
+        }
+        // Prefer occupied, luminous patches of water. There are no predetermined logo positions.
+        for (const option of pool) {
+          let light=0;
+          for (const nearby of pool) {
+            const d=Math.hypot(option.mid.u-nearby.mid.u,option.mid.v-nearby.mid.v);
+            const local=Math.max(0,1-d/.53);
+            light+=nearby.shoal.light*nearby.shoal.grains*local*local;
+          }
+          option.abundance=Math.min(1,Math.sqrt(light)*.68);
+        }
+        const picks=[];
+        for (let i=0;i<amount;i++) {
+          let best, score=Infinity;
+          for (const option of pool) {
+            if (picks.some(p=>p===option || option.path.some((q,j)=>
+              Math.hypot(q.px-p.path[j].px,q.py-p.path[j].py)<view.markCss*1.88))) continue;
+            let separation=0;
+            if (picks.length) separation=Math.min(3.6,...picks.map(p=>
+              Math.hypot(option.mid.u-p.mid.u,option.mid.v-p.mid.v)));
+            const variety=.5+.5*Math.sin(option.shoal.first*1.33+group*2.31+i*.87);
+            const value=option.risk+.60*Math.max(0,option.mid.radius-2.55)
+              -1.70*option.abundance-.48*separation-.76*variety;
+            if (value<score) { best=option; score=value; }
+          }
+          if (best) picks.push(best);
+        }
+        return picks.map(p=>p.shoal);
+      }
+      return {
+        reset() { previous=-1; },
+        sample(clock,view,stillWater=false) {
+          // Four groups cycle through the marks with a short, soft transition.
+          const t=motion.matches?3.25:clock, lap=Math.floor(t/logoCycle), phase=t-lap*logoCycle;
+          let wave=waveStarts.length-1;
+          while (wave>=0 && phase<waveStarts[wave]) wave--;
+          slots.fill(0);
+          if (wave<0 || phase-waveStarts[wave]>4.95) return slots;
+          const group=lap*4+wave, start=lap*logoCycle+waveStarts[wave];
+          const key=group*2+Number(motion.matches);
+          if (key!==previous) {
+            const amount=motion.matches?2:4;
+            hosts=choose(group,start,view,stillWater||motion.matches,amount);
+            previous=key;
+          }
+          hosts.forEach(({first,grains},slot)=>{
+            const age=t-start-slot*.25;
+            const fade=smooth(0,.8,age)*(1-smooth(3.0,4.15,age));
+            const brand=(group*4+slot)%marks.length;
+            slots.set([first,grains,brand,fade],slot*4);
+          });
+          return slots;
+        }
+      };
+    }
+
+    const signal = new Float32Array([-1, 0, 0, -1]);
+    const armTip = new Float32Array(4);
+    let signalGroup = -1;
+    let signalArm = -1;
+    let signalHost = -1;
+    let headSweepProgress = -1;
+    let armSignalStrength = 0;
+    function signalAt(clock, view, particles) {
+      signal.set([-1, 0, 0, -1]);
+      headSweepProgress = -1;
+      armSignalStrength = 0;
+      if (motion.matches) return signal;
+      const lap = Math.floor(clock / logoCycle);
+      const phase = clock - lap * logoCycle;
+      let wave = waveStarts.length - 1;
+      while (wave >= 0 && phase < waveStarts[wave]) wave--;
+      if (wave < 0) return signal;
+      const age = phase - waveStarts[wave];
+      const elapsed = age - .9;
+      const pulseNumber = Math.floor(elapsed / 1.75);
+      if (elapsed < 0 || pulseNumber > 1) return signal;
+      const pulseAge = elapsed - pulseNumber * 1.75;
+      const envelope = smooth(0, .1, pulseAge) * (1 - smooth(.96, 1.12, pulseAge))
+        * (1 - smooth(4.1, 4.8, age));
+      if (envelope <= .001) return signal;
+
+      const group = lap * 4 + wave;
+      if (signalGroup !== group) {
+        let bestDistance = Infinity;
+        for (let slot = 0; slot < view.hosts.length; slot += 4) {
+          if (view.hosts[slot + 3] < .3) continue;
+          const target = projectDust(particles, view.hosts[slot], clock, view.orbit, view);
+          if (target.edge < 8 || target.radius < 1.08) continue;
+          for (let arm = 0; arm < 8; arm++) {
+            const base = Math.PI * 2 * arm / 8 + .20;
+            const angle = base + .24 * Math.sin(3.2 + arm * 1.1);
+            const radius = .38 + 2.10 + .26 * Math.sin(arm * 1.7);
+            armTip[0] = -.075 + radius * Math.cos(angle);
+            armTip[1] = -.36 + .17 * Math.sin(4.1 + arm * .8);
+            armTip[2] = -.115 + radius * .76 * Math.sin(angle);
+            const tip = projectDust(armTip, 0, clock, view.orbit, view);
+            const distance = Math.hypot(tip.px - target.px, tip.py - target.py);
+            if (distance < bestDistance) {
+              bestDistance = distance;
+              signalArm = arm;
+              signalHost = view.hosts[slot];
+            }
+          }
+        }
+        if (bestDistance === Infinity) return signal;
+        signalGroup = group;
+      }
+      const hostSlot = Array.from({ length: 4 }, (_, i) => i * 4)
+        .find(slot => view.hosts[slot] === signalHost && view.hosts[slot + 3] > 0);
+      if (hostSlot === undefined) return signal;
+      // Begin the rising sweep just as the incoming pulse reaches the head.
+      if (pulseAge >= .57 && pulseAge < .99) headSweepProgress = (pulseAge - .57) / .42;
+      armSignalStrength = 1 - smooth(.59, .72, pulseAge);
+      signal[0] = signalArm;
+      signal[1] = Math.max(0, Math.min(1, 1 - pulseAge / .61));
+      signal[2] = envelope * view.hosts[hostSlot + 3];
+      signal[3] = signalHost;
+      return signal;
+    }
+
+    function makeMarkAtlas() {
+      const sheet=document.createElement('canvas');
+      sheet.width=tileSize*tileGrid[0]; sheet.height=tileSize*tileGrid[1];
+      const ctx=sheet.getContext('2d');
+      ctx.fillStyle='white';
+      marks.forEach((svg,i)=>{
+        const x=(i%tileGrid[0])*tileSize, y=Math.floor(i/tileGrid[0])*tileSize;
+        const inset=12, scale=(tileSize-2*inset)/24;
+        ctx.setTransform(scale,0,0,scale,x+inset,y+inset);
+        for (const path of svg.querySelectorAll('path')) {
+          ctx.fill(new Path2D(path.getAttribute('d')),path.getAttribute('fill-rule')||'evenodd');
+        }
+      });
+      return sheet;
+    }
+
+    const header = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+    const fs = header + 'in vec2 uv;\nout vec4 color;\n';
+    const triangle = header + `
+      out vec2 uv;
+      void main() {
+        uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+        gl_Position = vec4(2.*uv-1.,0.,1.);
+      }`;
+    // Rendering and fluid sampling use the same animated projection.
+    const camera = `
+      uniform vec2 lens, center, pose, metric;
+      uniform vec3 pivot;
+      uniform mat3 orbit;
+      uniform float time;
+      vec3 project(vec4 origin) {
+        vec3 p = origin.xyz;
+        if (origin.w < .5) {
+          float breath = .006 * sin(time * .48);
+          p = vec3(-.075,.889,-.115) + (p - vec3(-.075,.889,-.115)) * (1. + breath);
+        } else if (origin.w < 5.5) {
+          float a = atan(p.z + .0001,p.x + .0001);
+          float t = time * .36, id = origin.w;
+          float reach = smoothstep(.30, 1.85, length(p.xz));
+          p.x += (.026 + .030 * reach) * sin(t + a * 2. + id);
+          p.y += (.031 + .045 * reach) * sin(t + 2. * a + id) + .017 * cos(.63*t - 3.*a + id);
+          p.z += (.032 + .025 * reach) * cos(t - a * 2. + id);
+        } else {
+          p.x += .020 * sin(time*.11 + p.y + p.z);
+          p.y += .018 * cos(time*.18 + p.x*1.22);
+        }
+        if (origin.w < 5.5) p.y+=.013*sin(time*.34);
+        p=pivot+orbit*(p-pivot);
+        float cy=cos(pose.x), sy=sin(pose.x), cx=cos(pose.y), sx=sin(pose.y);
+        float x=cy*p.x + sy*p.z, z=-sy*p.x + cy*p.z;
+        vec3 q=vec3(x,cx*p.y-sx*z,sx*p.y+cx*z);
+        return vec3(center + q.xy * lens * (9./(9.-q.z)),q.z);
+      }`;
+
+    // Measure focus in projected model units so it follows the subject at every aspect ratio.
+    const focalArea = `
+      float centerFocus(vec2 projected) {
+        vec2 d=(projected-vec2(-.10,.37))/vec2(1.38,1.41);
+        return 1.-smoothstep(.78,1.37,length(d));
+      }`;
+    const pointVertex = header + camera + focalArea + `
+      layout(location=0) in vec4 look;
+      uniform sampler2D rest, offsets;
+      uniform int atlasWidth;
+      uniform float pointScale, markPixels, spriteLimit, headSweepProgress, armSignalStrength;
+      uniform vec4 hosts[4];  // first grain, shoal size, vector tile, reveal
+      uniform vec4 signal;    // arm, position, strength, source particle
+      out vec3 tint;
+      out float soft;
+      out float focused;
+      flat out vec4 emblem;
+      void main() {
+        ivec2 id=ivec2(gl_VertexID%atlasWidth,gl_VertexID/atlasWidth);
+        vec4 origin=texelFetch(rest,id,0);
+        vec3 p=project(origin);
+        float pulse=0.;
+        float brainFlash=0.;
+        float headSweep=0.;
+        if (signal.x>=0.) {
+          if (origin.w>=1. && origin.w<5.) {
+            vec2 armPoint=vec2(origin.x+.075,(origin.z+.115)/.76);
+            float armLength=2.10+.26*sin(signal.x*1.7);
+            float along=clamp((length(armPoint)-.38)/armLength,0.,1.);
+            float base=6.2831853*signal.x/8.+.20;
+            float expected=base+.24*sin(along*3.2+signal.x*1.1)*along;
+            float angle=atan(armPoint.y,armPoint.x)-expected;
+            float angularDistance=abs(atan(sin(angle),cos(angle)));
+            float lane=1.-smoothstep(.07,.25,angularDistance);
+            float layer=1.-smoothstep(.1,.5,abs(origin.w-(1.+mod(signal.x,4.))));
+            float position=(along-signal.y)/.12;
+            pulse=signal.z*armSignalStrength*lane*layer*exp(-position*position*1.6);
+          } else if (origin.w<.5) {
+            brainFlash=signal.z*(1.-smoothstep(.04,.24,signal.y))*.18;
+            if (headSweepProgress>=0.) {
+              float position=(origin.y-.889)/.664;
+              float sweepCenter=mix(-1.25,1.25,headSweepProgress);
+              float band=(position-sweepCenter)/.24;
+              float fade=smoothstep(0.,.08,headSweepProgress)*(1.-smoothstep(.88,1.,headSweepProgress));
+              headSweep=signal.z*fade*exp(-band*band)*1.25;
+            }
+          }
+        }
+        gl_Position=vec4(p.xy + 2.*texelFetch(offsets,id,0).xy / metric,0.,1.);
+        float middle=centerFocus((gl_Position.xy-center)/lens);
+        float subject=origin.w<5.5 ? mix(1.,.24,smoothstep(4.,5.,origin.w)) : 0.;
+        focused=middle*subject*(1.-.20*smoothstep(.44,1.15,abs(p.z-.18)));
+        float core=look.x*9./(9.-p.z)*mix(1.,.95,focused);
+        float coc=look.w + 1.08*pow(max(0.,abs(p.z-.10)-.47),1.30);
+        if (origin.w>4.5 && origin.w<5.5) coc+=2.2*smoothstep(.58,1.63,p.z);
+        if (origin.w > 5.5) coc=look.w + .53*abs(p.z-.10);
+        coc=mix(1.37*coc+.60*(1.-middle), .09+.16*look.w, focused);
+        if (origin.w >= 1. && origin.w < 5.) coc += max(0., look.w-.8) * 1.15;
+        float diameter=sqrt(8.3*core*core + 3.6*coc*coc);
+        float beadSize=clamp(diameter*pointScale,1.,min(104.,spriteLimit));
+        gl_PointSize=beadSize*(1.+.65*pulse+.12*headSweep);
+        soft=coc/(core+coc);
+        float energy=core*core/(core*core+.41*coc*coc);
+        if (origin.w > 5.5) energy=max(.265,energy)*mix(1.,.57,middle);
+        vec3 hue=mix(vec3(.40,.34,.81),vec3(.46,.63,.98),smoothstep(.13,.58,look.z));
+        hue=mix(hue,vec3(.92,.955,1.),clamp((look.z-.43)*1.77+(look.y-.62)*.12,0.,.98));
+        float flicker=1.+(.025+.050*smoothstep(.4,1.5,look.y))*sin(time*.78+float(gl_VertexID)*.751);
+        tint=hue*look.y*energy*flicker*1.51*mix(1.,1.07,focused)*(1.+3.2*pulse+brainFlash+headSweep);
+        emblem=vec4(-1.,0.,1.,1.);
+        if (origin.w>5.5) {
+          float grain=float(gl_VertexID);
+          for (int i=0;i<4;i++) {
+            vec4 host=hosts[i];
+            if (host.w<.001 || grain<host.x || grain>=host.x+host.y) continue;
+            float surround=1.-middle;
+            float edge=min(1.-abs(gl_Position.x),1.-abs(gl_Position.y));
+            float reveal=host.w*smoothstep(.025,.13,edge)*smoothstep(.30,.91,surround);
+            tint+=vec3(.047,.072,.14)*reveal;
+            if (grain==host.x && reveal>.001) {
+              if (abs(host.x-signal.w)<.5) reveal=min(1.,reveal+signal.z*smoothstep(.72,1.,signal.y)*.22);
+              float symbolSize=min(spriteLimit,markPixels*clamp(sqrt(9./(9.-p.z)),.86,1.24));
+              gl_PointSize=max(beadSize,symbolSize);
+              emblem=vec4(host.z,reveal,gl_PointSize/beadSize,gl_PointSize/symbolSize);
+            }
+          }
+        }
+      }`;
+    const pointFragment = header + `
+      uniform sampler2D markAtlas;
+      uniform vec2 tileGrid;
+      in vec3 tint;
+      in float soft;
+      in float focused;
+      flat in vec4 emblem;
+      out vec4 color;
+      void main() {
+        vec2 xy=2.*gl_PointCoord-1.;
+        float r=length(xy)*emblem.z;
+        float aa=clamp(.48*fwidth(r),.018,.25);
+        if (r>1. && emblem.x<0.) discard;
+        float pin=(1.-smoothstep(.335-aa,.335+aa,r))*(.92+.12*exp(-18.*r*r));
+        float focus=exp(-7.45*r*r)+.025*exp(-3.6*r*r);
+        float disc=.58*exp(-2.65*r*r)+.42*(1.-smoothstep(.36,.99,r));
+        float profile=mix(focus,disc,smoothstep(.32,.85,soft));
+        float litGrain=.72*pin+.43*exp(-5.65*r*r)+.025*exp(-2.8*r*r);
+        profile=mix(profile,litGrain,focused);
+        vec3 light=tint*profile*(1.-smoothstep(.90,1.,r));
+        if (emblem.x>=0.) {
+          vec2 local=.5+.5*xy*emblem.w;
+          vec2 tile=vec2(mod(emblem.x,tileGrid.x),floor(emblem.x/tileGrid.x));
+          vec2 st=(tile+clamp(local,.035,.965))/tileGrid;
+          float inside=step(0.,min(local.x,local.y))*step(max(local.x,local.y),1.);
+          float lensBlur=.43+.65*soft+.76*(1.-emblem.y);
+          float mask=mix(texture(markAtlas,st).a,texture(markAtlas,st,lensBlur).a,.74)*inside;
+          light=light*(1.-.91*emblem.y)+vec3(.62,.71,.96)*mask*emblem.y*.90;
+        }
+        color=vec4(light,1.);
+      }`;
+
+    const advect = fs + `
+      uniform sampler2D field;
+      uniform vec2 metric, startUV, endUV, force;
+      uniform float dt, radius, inject;
+      void main() {
+        vec2 v=texture(field,uv).xy;
+        vec3 f=texture(field,uv-dt*v/metric).rgb*exp(-dt*vec3(1.45,1.45,1.70));
+        if (inject>0.) {
+          vec2 line=(endUV-startUV)*metric, delta=(uv-startUV)*metric;
+          vec2 d=(delta-line*clamp(dot(delta,line)/max(dot(line,line),.0000001),0.,1.))/radius;
+          float w=exp(-1.80*dot(d,d));
+          f.xy+=(.55*force + vec2(-d.y,d.x)*(.16+.32*length(force))+.12*d)*w;
+          f.z=min(1.6,f.z+w*inject);
+        }
+        color=vec4(clamp(f.xy,-3.,3.),f.z,1.);
+      }`;
+    const differential = fs + `
+      uniform sampler2D field;
+      uniform vec2 texel;
+      void main() {
+        vec2 l=texture(field,uv-vec2(texel.x,0)).xy, r=texture(field,uv+vec2(texel.x,0)).xy;
+        vec2 b=texture(field,uv-vec2(0,texel.y)).xy, t=texture(field,uv+vec2(0,texel.y)).xy;
+        color=vec4(.5*(r.x-l.x+t.y-b.y),.5*(r.y-l.y-t.x+b.x),0.,1.);
+      }`;
+    const vorticity = fs + `
+      uniform sampler2D field, gradient;
+      uniform vec2 texel;
+      uniform float dt;
+      void main() {
+        float l=abs(texture(gradient,uv-vec2(texel.x,0)).g), r=abs(texture(gradient,uv+vec2(texel.x,0)).g);
+        float b=abs(texture(gradient,uv-vec2(0,texel.y)).g), t=abs(texture(gradient,uv+vec2(0,texel.y)).g);
+        vec2 axis=vec2(t-b,l-r);
+        vec3 f=texture(field,uv).rgb;
+        color=vec4(f.xy+axis/max(length(axis),.00001)*texture(gradient,uv).g*24.*dt,f.z,1.);
+      }`;
+    const pressure = fs + `
+      uniform sampler2D previous, gradient;
+      uniform vec2 texel;
+      uniform float keep;
+      void main() {
+        float l=texture(previous,uv-vec2(texel.x,0)).r, r=texture(previous,uv+vec2(texel.x,0)).r;
+        float b=texture(previous,uv-vec2(0,texel.y)).r, t=texture(previous,uv+vec2(0,texel.y)).r;
+        color=vec4(.25*(keep*(l+r+b+t)-texture(gradient,uv).r),0.,0.,1.);
+      }`;
+    const subtract = fs + `
+      uniform sampler2D field, pressureMap;
+      uniform vec2 texel;
+      void main() {
+        float l=texture(pressureMap,uv-vec2(texel.x,0)).r, r=texture(pressureMap,uv+vec2(texel.x,0)).r;
+        float b=texture(pressureMap,uv-vec2(0,texel.y)).r, t=texture(pressureMap,uv+vec2(0,texel.y)).r;
+        vec3 f=texture(field,uv).rgb;
+        color=vec4(f.xy-.5*vec2(r-l,t-b),f.z,1.);
+      }`;
+    const drift = header + 'out vec4 color;\n' + camera + `
+      uniform sampler2D rest, offsets, field;
+      uniform float dt;
+      void main() {
+        ivec2 id=ivec2(gl_FragCoord.xy);
+        vec4 p=texelFetch(rest,id,0);
+        vec2 old=texelFetch(offsets,id,0).xy;
+        vec2 uv=.5+.5*project(p).xy+old/metric;
+        vec3 flow=texture(field,clamp(uv,0.,1.)).rgb;
+        float seed=fract(dot(vec2(id),vec2(.75487766,.5698403)));
+        float coupling=(.35+1.01*seed)*smoothstep(.017,.83,flow.z);
+        vec2 shear=vec2(-flow.y,flow.x)*(seed-.5)*.94;
+        vec2 d=old*exp(-1.45*dt)+(flow.xy+shear)*coupling*dt;
+        float limit=(.090+.088*seed)*min(metric.x,1.), lengthD=length(d), knee=.69*limit;
+        if (lengthD>knee) d*= (knee+(limit-knee)*(1.-exp(-(lengthD-knee)/(limit-knee))))/lengthD;
+        color=vec4(d,0.,1.);
+      }`;
+
+    const prefilter = fs + `
+      uniform sampler2D image;
+      uniform vec2 texel;
+      void main(){
+        vec3 sum=vec3(0.);
+        for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) sum+=texture(image,uv+vec2(x,y)*texel).rgb;
+        color=vec4(sum/9.,1.);
+      }`;
+    const blur = fs + `
+      uniform sampler2D image;
+      uniform vec2 stepSize;
+      void main() {
+        vec3 s=texture(image,uv).rgb*.227027;
+        s+=(texture(image,uv+1.384615*stepSize).rgb+texture(image,uv-1.384615*stepSize).rgb)*.316216;
+        s+=(texture(image,uv+3.230769*stepSize).rgb+texture(image,uv-3.230769*stepSize).rgb)*.070270;
+        color=vec4(s,1.);
+      }`;
+    const finish = fs + focalArea + `
+      uniform sampler2D image, glow;
+      uniform vec2 metric, center, lens;
+      void main() {
+        vec2 p=(uv-(.5+.5*center))*vec2(min(metric.x,2.),1.);
+        float halo=exp(-dot(p*vec2(2.8,5.),p*vec2(2.8,5.)));
+        float horizon=exp(-p.y*p.y*74.)*exp(-p.x*p.x*1.2);
+        vec3 sea=mix(vec3(.012,.031,.039),vec3(.030,.042,.051),smoothstep(.02,.88,uv.y));
+        sea+=vec3(.008,.014,.018)*halo+vec3(.003,.006,.007)*horizon;
+        sea*=1.-.17*smoothstep(.29,.79,length(uv-vec2(.49,.52)));
+        float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        sea+=(grain-.5)/330.;
+        float middle=centerFocus((2.*uv-1.-center)/lens);
+        vec3 bloomTint=mix(vec3(.48,.70,1.30),vec3(.24,.36,.76),middle);
+        vec3 light=texture(image,uv).rgb + texture(glow,uv).rgb*bloomTint;
+        float peak=max(light.r,max(light.g,light.b));
+        light/=1.+.32*max(0.,peak-.90);
+        color=vec4(sea*(1.-min(peak,1.))+light,1.);
+      }`;
+
+    const cloud = makeCloud();
+    function build() {
+      function compile(vs, fs) {
+        const program = gl.createProgram();
+        for (const [type, src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
+          const s=gl.createShader(type);
+          gl.shaderSource(s,src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+          gl.attachShader(program,s);
+          gl.deleteShader(s);
+        }
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+        gl.useProgram(program);
+        let unit=0;
+        const uniforms=[];
+        for (let i=0; i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS); i++) {
+          const {name,type}=gl.getActiveUniform(program,i), loc=gl.getUniformLocation(program,name);
+          let bind;
+          if (type===gl.SAMPLER_2D) {
+            const slot=unit++;
+            gl.uniform1i(loc,slot);
+            bind=v=>{ gl.activeTexture(gl.TEXTURE0+slot); gl.bindTexture(gl.TEXTURE_2D,v); };
+          } else if (type===gl.FLOAT_VEC2) bind=v=>gl.uniform2f(loc,v[0],v[1]);
+          else if (type===gl.FLOAT_VEC3) bind=v=>gl.uniform3fv(loc,v);
+          else if (type===gl.FLOAT_VEC4) bind=v=>gl.uniform4fv(loc,v);
+          else if (type===gl.FLOAT_MAT3) bind=v=>gl.uniformMatrix3fv(loc,false,v);
+          else if (type===gl.INT) bind=v=>gl.uniform1i(loc,v);
+          else bind=v=>gl.uniform1f(loc,v);
+          uniforms.push({name:name.replace(/\[0\]$/,''),bind});
+        }
+        return {program,uniforms};
+      }
+      const programs = {
+        points:compile(pointVertex,pointFragment), advect:compile(triangle,advect),
+        measure:compile(triangle,differential), confine:compile(triangle,vorticity),
+        pressure:compile(triangle,pressure), subtract:compile(triangle,subtract),
+        drift:compile(triangle,drift), prefilter:compile(triangle,prefilter),
+        blur:compile(triangle,blur), finish:compile(triangle,finish)
+      };
+      function texture(w,h,format,type,filter,data=null) {
+        const tex=gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D,0,format,w,h,0,gl.RGBA,type,data);
+        return tex;
+      }
+      function target(w,h,float,filter=gl.LINEAR) {
+        const tex=texture(w,h,float?gl.RGBA16F:gl.RGBA8,float?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,filter);
+        const fbo=gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error('Incomplete render target');
+        return {w,h,tex,fbo};
+      }
+      const atlasWidth=192, atlasHeight=Math.ceil(cloud.count/atlasWidth);
+      const padded=new Float32Array(atlasWidth*atlasHeight*4);
+      padded.set(cloud.rest);
+      const rest=texture(atlasWidth,atlasHeight,gl.RGBA32F,gl.FLOAT,gl.NEAREST,padded);
+      const sheet=makeMarkAtlas();
+      const markAtlas=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,markAtlas);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      const pair=(w,h,float,filter)=>[target(w,h,float,filter),target(w,h,float,filter)];
+      const offsets=pair(atlasWidth,atlasHeight,true,gl.NEAREST);
+      const vao=gl.createVertexArray(), buf=gl.createBuffer();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+      gl.bufferData(gl.ARRAY_BUFFER,cloud.optics,gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
+      gl.bindVertexArray(null);
+      gl.disable(gl.DEPTH_TEST);
+      gl.clearColor(0,0,0,0);
+
+      let targets=[], field, pressureMap, gradient, scene, small, screen, texel;
+      const sequence=markSequence(cloud);
+      const view={rest,atlasWidth,pivot,markAtlas,tileGrid,orbit:orbitAt(0),
+        spriteLimit:Math.min(192,gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1])};
+      function clear(t) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER,t.fbo);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+      function reset() {
+        for (const t of [...field,...pressureMap,...offsets]) clear(t);
+      }
+      function resize(w,h,dpr) {
+        for (const t of targets) { gl.deleteFramebuffer(t.fbo); gl.deleteTexture(t.tex); }
+        const sw=Math.max(1,Math.round(w*dpr)), sh=Math.max(1,Math.round(h*dpr));
+        canvas.width=sw;
+        canvas.height=sh;
+        screen={w:sw,h:sh,fbo:null};
+        Object.assign(view,framing(w,h));
+        const aspect=w/h;
+        view.pointScale=dpr*Math.max(.53,Math.min(2.45,view.scale/151))*(mobile?1.08:1);
+        view.markPixels=view.markCss*dpr;
+        sequence.reset();
+        signalGroup=-1;
+        const longEdge=mobile?160:220;
+        const fw=Math.max(12,Math.round(longEdge*Math.min(1,aspect))), fh=Math.max(12,Math.round(longEdge*Math.min(1,1/aspect)));
+        texel=[1/fw,1/fh];
+        field=pair(fw,fh,true);
+        pressureMap=pair(fw,fh,true,gl.NEAREST);
+        gradient=target(fw,fh,true,gl.NEAREST);
+        scene=target(sw,sh,false);
+        small=pair(Math.max(1,Math.round(sw/3)),Math.max(1,Math.round(sh/3)),false);
+        targets=[...field,...pressureMap,gradient,scene,...small];
+        reset();
+      }
+      function draw(pass,dst,values,points=false) {
+        gl.useProgram(pass.program);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,dst.fbo);
+        gl.viewport(0,0,dst.w,dst.h);
+        for (const {name,bind} of pass.uniforms) bind(values[name]);
+        gl.drawArrays(points?gl.POINTS:gl.TRIANGLES,0,points?cloud.count:3);
+      }
+      function simulate(dt,stroke) {
+        const idle={startUV:[0,0],endUV:[0,0],force:[0,0],radius:.1,inject:0};
+        draw(programs.advect,field[1],{...(stroke || idle),field:field[0].tex,metric:view.metric,dt});
+        field.reverse();
+        draw(programs.measure,gradient,{field:field[0].tex,texel});
+        draw(programs.confine,field[1],{field:field[0].tex,gradient:gradient.tex,dt,texel});
+        field.reverse();
+        draw(programs.measure,gradient,{field:field[0].tex,texel});
+        for (let i=0;i<5;i++) {
+          draw(programs.pressure,pressureMap[1],{previous:pressureMap[0].tex,gradient:gradient.tex,texel,keep:i===0?Math.exp(-4*dt):1});
+          pressureMap.reverse();
+        }
+        draw(programs.subtract,field[1],{field:field[0].tex,pressureMap:pressureMap[0].tex,texel});
+        field.reverse();
+        draw(programs.drift,offsets[1],{...view,dt,field:field[0].tex,offsets:offsets[0].tex});
+        offsets.reverse();
+      }
+      function render(clock,gaze,dt,stroke,active) {
+        view.time=clock;
+        orbitAt(clock,view.orbit);
+        view.pose=[-.055+.12*gaze[0],.248+.075*gaze[1]];
+        view.hosts=sequence.sample(clock,view);
+        view.signal=signalAt(clock,view,cloud.rest);
+        view.headSweepProgress=headSweepProgress;
+        view.armSignalStrength=armSignalStrength;
+        if (active) simulate(dt,stroke);
+        clear(scene);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE,gl.ONE);
+        gl.bindVertexArray(vao);
+        draw(programs.points,scene,{...view,offsets:offsets[0].tex},true);
+        gl.bindVertexArray(null);
+        gl.disable(gl.BLEND);
+        const [a,b]=small;
+        draw(programs.prefilter,a,{image:scene.tex,texel:[1/scene.w,1/scene.h]});
+        draw(programs.blur,b,{image:a.tex,stepSize:[1/a.w,0]});
+        draw(programs.blur,a,{image:b.tex,stepSize:[0,1/b.h]});
+        const spread=Math.min(3.9,2.1+.81*view.pointScale);
+        draw(programs.blur,b,{image:a.tex,stepSize:[spread/a.w,0]});
+        draw(programs.blur,a,{image:b.tex,stepSize:[0,spread/b.h]});
+        draw(programs.finish,screen,{...view,image:scene.tex,glow:a.tex});
+      }
+      return {kind:'webgl2',resize,reset,render};
+    }
+
+    // The offline poster uses the same shoals at its baked camera pose, including its cover crop.
+    let otherDensity;
+    function posterRenderer() {
+      const orbit=orbitAt(0);
+      let data, view, sequence, last=-Infinity, showing=[];
+      function resize(w,h) {
+        const compact=w/h<=.61;
+        const ref=compact?[390,844]:(w/h<=1.1?[971,1213]:[1440,900]);
+        data=compact===mobile?cloud:(otherDensity??=makeCloud(compact));
+        view=framing(w,h,...ref);
+        view.pose=[-.055,.248];
+        sequence=markSequence(data);
+        last=-Infinity;
+      }
+      function render(clock) {
+        if (!motion.matches && clock>=last && clock-last<1/24) return;
+        last=clock;
+        const hosts=sequence.sample(clock,view,true), visible=[];
+        for (let i=0;i<hosts.length;i+=4) {
+          if (hosts[i+3]<=.001) continue;
+          const p=projectDust(data.rest,hosts[i],0,orbit,view);
+          const svg=marks[hosts[i+2]], side=view.markCss*.8125*Math.min(1.24,Math.max(.86,Math.sqrt(p.perspective)));
+          svg.style.left=p.px+'px'; svg.style.top=p.py+'px'; svg.style.width=side+'px';
+          svg.style.opacity=.76*hosts[i+3]*smooth(.95,1.24,p.radius);
+          visible.push(svg);
+        }
+        for (const svg of showing) if (!visible.includes(svg)) svg.style.opacity=0;
+        showing=visible;
+      }
+      return {kind:'still',resize,render,reset(){last=-Infinity;}};
+    }
+
+    let renderer, width=0,height=0,ratio=0, req=0, previousTime=0, clock=0;
+    let inViewport=true;
+    let lastInput=-Infinity, active=false, pointer=null, start=null, end=null, velocityOrigin=null, tap=false;
+    const gaze=[0,0], aim=[0,0];
+    function wake() {
+      if (renderer && inViewport && !document.hidden && !req) req=requestAnimationFrame(frame);
+    }
+    function forget() {
+      pointer=start=end=velocityOrigin=null;
+      tap=false;
+      aim.fill(0);
+    }
+    function size() {
+      if (!renderer) return;
+      const {width:w,height:h}=canvas.getBoundingClientRect();
+      if (!w || !h) return;
+      const dpr=Math.min(devicePixelRatio||1,3,Math.sqrt(8_400_000/(w*h)),maxTextureSize/Math.max(w,h));
+      if (width===w&&height===h&&ratio===dpr) return;
+      width=w; height=h; ratio=dpr;
+      renderer.resize(w,h,dpr);
+      forget();
+      lastInput=-Infinity;
+      active=false;
+      wake();
+    }
+    function usePoster() {
+      still();
+      marks.forEach(svg=>{svg.style.opacity=0;});
+      renderer=posterRenderer(); width=height=0; size();
+    }
+    function init() {
+      if (!gl || !gl.getExtension('EXT_color_buffer_float')) { usePoster(); return; }
+      try {
+        renderer=build();
+        canvas.parentElement.classList.remove('is-still');
+        width=height=0;
+        size();
+      } catch(error) {
+        usePoster();
+        console.warn('Particle background:',error.message);
+      }
+    }
+    function input(e) {
+      if (renderer?.kind!=='webgl2'||motion.matches||e.isPrimary===false) return;
+      const p={x:e.clientX/width,y:1-e.clientY/height,time:performance.now()};
+      aim[0]=2*p.x-1;
+      aim[1]=2*p.y-1;
+      if (e.type==='pointerdown') {
+        start=end=velocityOrigin=p;
+        tap=true;
+      } else if (pointer) {
+        if (!start) start=velocityOrigin=pointer;
+        if (p.time-pointer.time>80) start=p;
+        end=p;
+      }
+      pointer=p;
+      wake();
+    }
+    function takeStroke(dt) {
+      if (!start || !end) return null;
+      const a=start,b=end,origin=velocityOrigin;
+      start=end=velocityOrigin=null;
+      const seconds=Math.max(.012,dt,Math.min(.080,(b.time-origin.time)/1000));
+      const aspect=width/height;
+      const vx=(b.x-origin.x)*aspect/seconds,vy=(b.y-origin.y)/seconds,speed=Math.hypot(vx,vy);
+      if (!tap && speed<.008) return null;
+      tap=false;
+      const gain=Math.min(1,2.3/(speed||1));
+      return {startUV:[a.x,a.y],endUV:[b.x,b.y],force:[vx*gain,vy*gain],inject:1,
+        radius:(.047+.054*Math.min(1,speed))*Math.min(1,aspect)};
+    }
+    function frame(now) {
+      req=0;
+      if (!renderer||!width||document.hidden||!inViewport) return;
+      const dt=previousTime?Math.min(.075,Math.max(0,(now-previousTime)/1000)):1/60;
+      previousTime=now;
+      let stroke=null;
+      if (!motion.matches) {
+        clock+=dt;
+        const follow=1-Math.exp(-4.2*dt);
+        gaze[0]+=(aim[0]-gaze[0])*follow;
+        gaze[1]+=(aim[1]-gaze[1])*follow;
+        stroke=takeStroke(dt);
+        if (stroke) lastInput=now;
+      }
+      const moving=!motion.matches && now-lastInput<7200;
+      if (active&&!moving) renderer.reset();
+      active=moving;
+      renderer.render(clock,gaze,dt,stroke,active);
+      if (canvas.dataset.renderer!==renderer.kind) canvas.dataset.renderer=renderer.kind;
+      if (!motion.matches) wake();
+    }
+    function suspend() { cancelAnimationFrame(req); req=previousTime=0; forget(); }
+    document.addEventListener('pointermove',input,{passive:true});
+    document.addEventListener('pointerdown',input,{passive:true});
+    document.documentElement.addEventListener('pointerleave',()=>{pointer=null; aim.fill(0);});
+    document.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){pointer=null;aim.fill(0);}});
+    document.addEventListener('pointercancel',forget);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else wake();});
+    motion.addEventListener('change',()=>{
+      suspend(); clock=0; gaze.fill(0); active=false; lastInput=-Infinity;
+      if(renderer) renderer.reset();
+      wake();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry])=>{
+        inViewport=entry.isIntersecting;
+        canvas.dataset.viewport=inViewport?'visible':'hidden';
+        if(inViewport) wake(); else suspend();
+      }).observe(canvas);
+    }
+    new ResizeObserver(size).observe(canvas);
+    window.addEventListener('resize',size,{passive:true});
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();suspend();usePoster();});
+    canvas.addEventListener('webglcontextrestored',init);
+    init();
+  })();
+  </script>
+  <!-- Still frames are fetched only if WebGL is unavailable. -->
+  <style id="still-frames">
+    :root { --still: url("assets/octopus-fallback-wide.webp"); }
+    @media (max-aspect-ratio: 11/10) { :root { --still: url("assets/octopus-fallback-medium.webp"); } }
+    @media (max-aspect-ratio: 61/100) { :root { --still: url("assets/octopus-fallback-portrait.webp"); } }
+  </style>
+  <noscript><style>main { background: #03080a var(--still) center / cover no-repeat; }</style></noscript>
+</body>
+</html>

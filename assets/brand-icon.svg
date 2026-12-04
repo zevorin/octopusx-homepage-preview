@@ -1,0 +1,82 @@
+<svg width="467" height="295" viewBox="0 0 467 295" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_19_71)">
+<mask id="mask0_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="467" height="295">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M0 -9.15527e-05H466.41V295H0V-9.15527e-05Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_19_71)">
+</g>
+<g clip-path="url(#clip1_19_71)">
+<mask id="mask1_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="-1" width="467" height="296">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M0 -0.000183105H466.41V295H0V-0.000183105Z" fill="white"/>
+</mask>
+<g mask="url(#mask1_19_71)">
+</g>
+<g clip-path="url(#clip2_19_71)">
+<mask id="mask2_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="-1" width="467" height="296">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M0 -0.000274658H466.41V295H0V-0.000274658Z" fill="white"/>
+</mask>
+<g mask="url(#mask2_19_71)">
+</g>
+<g clip-path="url(#clip3_19_71)">
+<mask id="mask3_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="9" y="-1" width="309" height="296">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M9.77246 -0.000579834H317.015V294.999H9.77246V-0.000579834Z" fill="white"/>
+</mask>
+<g mask="url(#mask3_19_71)">
+<mask id="mask4_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="9" y="-1" width="309" height="296">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M9.77246 -0.000671387H317.015V294.999H9.77246V-0.000671387Z" fill="white"/>
+</mask>
+<g mask="url(#mask4_19_71)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M9.77246 -0.000671387H126.367L317.015 294.999H201.918L9.77246 -0.000671387Z" fill="white"/>
+</g>
+</g>
+</g>
+<g clip-path="url(#clip4_19_71)">
+<mask id="mask5_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="159" y="-1" width="308" height="296">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M159.168 -0.000579834H466.41V294.999H159.168V-0.000579834Z" fill="white"/>
+</mask>
+<g mask="url(#mask5_19_71)">
+<mask id="mask6_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="159" y="-1" width="308" height="296">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M159.167 -0.000671387H466.41V294.999H159.167V-0.000671387Z" fill="white"/>
+</mask>
+<g mask="url(#mask6_19_71)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M159.167 -0.000671387H277.196L305.253 47.4263C301.634 67.3681 292.154 85.8997 277.183 101.709L263.978 115.655L282.734 111.527C307.06 106.175 330.735 108.821 351.791 118.917L466.41 294.999H351.312L159.167 -0.000671387Z" fill="white"/>
+</g>
+</g>
+</g>
+<g clip-path="url(#clip5_19_71)">
+<mask id="mask7_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="165" width="96" height="130">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M0 165.267H95.653V294.998H0V165.267Z" fill="white"/>
+</mask>
+<g mask="url(#mask7_19_71)">
+<mask id="mask8_19_71" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="165" width="96" height="130">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M0 165.265H95.653V294.996H0V165.265Z" fill="white"/>
+</mask>
+<g mask="url(#mask8_19_71)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M0 165.265H95.653V294.996H0V165.265Z" fill="white"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_19_71">
+<rect width="466.41" height="295" fill="white"/>
+</clipPath>
+<clipPath id="clip1_19_71">
+<rect width="466.41" height="295" fill="white"/>
+</clipPath>
+<clipPath id="clip2_19_71">
+<rect width="466.41" height="295" fill="white"/>
+</clipPath>
+<clipPath id="clip3_19_71">
+<rect width="307.242" height="295" fill="white" transform="translate(9.77222 -0.000488281)"/>
+</clipPath>
+<clipPath id="clip4_19_71">
+<rect width="307.242" height="295" fill="white" transform="translate(159.168 -0.000488281)"/>
+</clipPath>
+<clipPath id="clip5_19_71">
+<rect width="95.653" height="129.731" fill="white" transform="translate(0 165.269)"/>
+</clipPath>
+</defs>
+</svg>
