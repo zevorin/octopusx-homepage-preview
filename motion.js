@@ -6,32 +6,31 @@
 
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
       const element = entry.target;
-      observer.unobserve(element);
-      element.classList.add('is-revealing');
-      element.addEventListener('animationend', () => {
-        element.classList.remove('reveal-pending', 'is-revealing');
-        element.style.removeProperty('--reveal-delay');
-      }, { once: true });
+      if (entry.isIntersecting) {
+        element.classList.add('reveal-visible');
+      } else if (entry.boundingClientRect.top >= window.innerHeight * .9) {
+        // Reset only when the element moves back below the trigger line.
+        element.classList.remove('reveal-visible');
+      }
     });
-  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+  }, { rootMargin: '0px 0px -10% 0px', threshold: 0 });
 
   const observe = (element, index = 0) => {
     if (!(element instanceof HTMLElement) || element.dataset.revealObserved) return;
     element.dataset.revealObserved = 'true';
+    element.style.setProperty('--reveal-delay', `${Math.min(index % 3, 2) * 100}ms`);
     const bounds = element.getBoundingClientRect();
-    // Content already in view or above it remains visible immediately.
-    if (bounds.top < window.innerHeight && bounds.bottom > 0 || bounds.bottom <= 0) return;
-    element.style.setProperty('--reveal-delay', `${Math.min(index % 3, 2) * 70}ms`);
-    element.classList.add('reveal-pending');
+    element.classList.add('reveal-item');
+    // Do not hide content that was already visible or passed on page load.
+    if (bounds.top < window.innerHeight * .9) element.classList.add('reveal-visible');
     observer.observe(element);
   };
 
   const elements = document.querySelectorAll('.content-section .section-heading, .category-grid > a, .featured-heading, .split-panel, .start-grid > *, .start-docs, .why-grid > *, .faq > h2, .faq-list, .footer-inner > *, .footer-base');
-  elements.forEach((element, index) => observe(element, index));
+  elements.forEach(element => observe(element, Array.prototype.indexOf.call(element.parentElement.children, element)));
 
-  // Model and article cards arrive asynchronously after the initial page render.
+  // Cards can arrive after the page has already rendered.
   document.querySelectorAll('#featured-models, #article-grid').forEach(container => {
     const observeChildren = () => [...container.children].forEach((element, index) => observe(element, index));
     observeChildren();
@@ -42,8 +41,8 @@
     if (!event.matches) return;
     observer.disconnect();
     document.documentElement.classList.remove('motion-ready');
-    document.querySelectorAll('.reveal-pending').forEach(element => {
-      element.classList.remove('reveal-pending', 'is-revealing');
+    document.querySelectorAll('.reveal-item').forEach(element => {
+      element.classList.remove('reveal-item', 'reveal-visible');
       element.style.removeProperty('--reveal-delay');
     });
   });
